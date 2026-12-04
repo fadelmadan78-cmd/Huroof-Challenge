@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مسابقة الحروف</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eef1f6; --ink:#1a2238; --muted:#5a6479;
+  --tile:#fdfbf5; --tile-stroke:#c9cfdb; --tile-ink:#1a2238;
+  --red:#d62839; --red-soft:#f6d3d7;
+  --green:#23964a; --green-soft:#d1eedb;
+  --gold:#e0a526; --panel:#ffffff; --line:#d8dde7;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#141b2e; --ink:#eef1f6; --muted:#9aa4bb;
+    --tile:#232d48; --tile-stroke:#3a4665; --tile-ink:#f4ecd8;
+    --red-soft:#4a1d26; --green-soft:#173b27; --panel:#1c2540; --line:#2f3a58;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141b2e; --ink:#eef1f6; --muted:#9aa4bb;
+  --tile:#232d48; --tile-stroke:#3a4665; --tile-ink:#f4ecd8;
+  --red-soft:#4a1d26; --green-soft:#173b27; --panel:#1c2540; --line:#2f3a58;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;line-height:1.7}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 32px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+h1{font-family:"Reem Kufi",Tahoma,sans-serif;font-weight:700;font-size:clamp(1.6rem,3.5vw,2.4rem);margin:0;line-height:1.2}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.95rem}
+.score{display:flex;gap:10px;align-items:stretch}
+.team{min-width:110px;border-radius:14px;padding:6px 14px;text-align:center;color:#fff}
+.team.r{background:var(--red)} .team.g{background:var(--green)}
+.team b{display:block;font-family:"Reem Kufi",sans-serif;font-size:1.9rem;line-height:1.1}
+.team span{font-size:.85rem}
+.layout{display:grid;grid-template-columns:1fr 260px;gap:18px;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:1fr}}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px;overflow-x:auto}
+svg{display:block;width:100%;height:auto;max-width:720px;margin:0 auto}
+.hex{cursor:pointer;transition:fill .25s}
+.hex:focus{outline:none}
+.hex:focus-visible polygon{stroke:var(--gold);stroke-width:5}
+.hex polygon{fill:var(--tile);stroke:var(--tile-stroke);stroke-width:2.5}
+.hex:hover polygon{stroke:var(--gold);stroke-width:4}
+.hex text{font-family:"Reem Kufi",Tahoma,sans-serif;font-weight:700;fill:var(--tile-ink);font-size:44px;pointer-events:none}
+.hex.red polygon{fill:var(--red);stroke:var(--red)}
+.hex.green polygon{fill:var(--green);stroke:var(--green)}
+.hex.red text,.hex.green text{fill:#fff}
+.hex.win polygon{stroke:var(--gold);stroke-width:6}
+.edge.r{fill:var(--red)} .edge.g{fill:var(--green)}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+aside h2{font-family:"Reem Kufi",sans-serif;font-size:1.2rem;margin:0 0 6px}
+aside p,aside li{font-size:.92rem;color:var(--muted);margin:0 0 6px}
+aside ul{padding-inline-start:18px;margin:0 0 12px}
+.dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;vertical-align:middle;margin-inline-end:4px}
+button{font-family:inherit;font-size:1rem;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;font-weight:600}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.r{background:var(--red);color:#fff} .btn.g{background:var(--green);color:#fff}
+.stack{display:flex;flex-direction:column;gap:8px}
+.banner{display:none;margin:10px 0;padding:12px 16px;border-radius:14px;color:#fff;font-family:"Reem Kufi",sans-serif;font-size:1.4rem;text-align:center}
+.banner.show{display:block}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(10,14,28,.62);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay.show{display:flex}
+.card{background:var(--panel);color:var(--ink);border-radius:22px;max-width:640px;width:100%;padding:22px 22px 18px;max-height:92vh;overflow:auto}
+.card-top{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.big{flex:none;width:92px;height:104px;display:grid;place-items:center;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  background:var(--gold);color:#1a2238;font-family:"Reem Kufi",sans-serif;font-size:3.2rem;font-weight:700}
+.lesson{font-size:.9rem;color:var(--muted)}
+.q{font-size:clamp(1.15rem,2.4vw,1.45rem);font-weight:600;margin:6px 0 14px}
+.m{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em;white-space:nowrap}
+.ans{display:none;background:var(--green-soft);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:1.2rem}
+.ans.show{display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row.award{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.timer{margin-inline-start:auto;font-family:"Reem Kufi",sans-serif;font-size:1.6rem;min-width:2.5ch;text-align:center}
+.timer.low{color:var(--red)}
+.buzz{flex:1;min-width:140px;min-height:84px;font-size:1.35rem;font-family:"Reem Kufi",sans-serif;color:#fff;border-radius:18px}
+.buzz.r{background:var(--red)} .buzz.g{background:var(--green)}
+.buzz small{display:block;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:.8rem;opacity:.85;font-weight:400}
+.buzz.lit{outline:5px solid var(--gold);outline-offset:3px}
+.buzz.out{opacity:.25}
+.judge{display:none} .judge.show{display:flex}
+.picker,.phone{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--bg)}
+.picker.show,.phone.show{display:flex}
+.picker h2{font-family:"Reem Kufi",sans-serif;font-size:1.8rem;margin:0}
+.picker p{color:var(--muted);max-width:36ch;margin:0}
+.picker .btn{width:min(340px,100%);min-height:64px;font-size:1.2rem}
+.phone{height:100%;color:#fff;justify-content:space-between;padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.phone.r{background:#9e1b2a} .phone.g{background:#17693a}
+.phone h2{font-family:"Reem Kufi",sans-serif;margin:0;font-size:1.6rem}
+.pq{font-size:1.15rem;max-width:32ch;min-height:3em}
+.pbtn{width:min(72vw,300px);aspect-ratio:1;border-radius:50%;border:8px solid rgba(255,255,255,.85);font-family:"Reem Kufi",sans-serif;font-size:2.4rem;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.phone.r .pbtn{background:var(--red)} .phone.g .pbtn{background:var(--green)}
+.pbtn:active{transform:scale(.96)}
+.pbtn:disabled{opacity:.35;cursor:default;transform:none}
+.pbtn.lit{border-color:var(--gold);box-shadow:0 0 0 12px rgba(224,165,38,.45)}
+.pstat{font-size:1.3rem;font-weight:600;min-height:1.8em}
+.ptimer{font-family:"Reem Kufi",sans-serif;font-size:2rem;min-height:1.3em}
+.plink{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.6);font-size:.9rem;padding:6px 12px}
+.devs{font-size:.9rem;color:var(--muted);margin-top:8px}
+.roombox{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;text-align:center}
+.code{font-family:"Reem Kufi",sans-serif;font-size:2.4rem;letter-spacing:.2em;direction:ltr;line-height:1.1}
+.qr{display:inline-block;background:#fff;padding:8px;border-radius:10px;margin:6px 0}
+.qr img,.qr canvas{display:block;width:150px;height:150px}
+.join{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}
+.join.show{display:flex}
+.join .qr img,.join .qr canvas{width:min(60vh,70vw);height:min(60vh,70vw)}
+.join .code{font-size:clamp(3rem,9vw,6rem)}
+.join p{margin:0;color:var(--muted);font-size:1.2rem}
+.codein{font-family:"Reem Kufi",sans-serif;font-size:2rem;width:min(240px,100%);text-align:center;letter-spacing:.3em;padding:8px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);direction:ltr}
+.turn{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:4px 12px;border-radius:999px;color:#fff;font-weight:600;font-size:.95rem;cursor:pointer;border:0}
+.turn.r{background:var(--red)} .turn.g{background:var(--green)}
+.status{min-height:1.6em;font-weight:600;margin:-6px 0 10px;color:var(--muted)}
+.btn.ok{background:var(--green);color:#fff} .btn.bad{background:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.set{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.set label{display:flex;justify-content:space-between;font-size:.92rem;margin-bottom:4px}
+.set input[type=range]{width:100%;accent-color:var(--gold)}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+@media (prefers-reduced-motion:reduce){.hex{transition:none}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div class="picker" id="picker" role="dialog" aria-labelledby="pkT">
+  <div id="pkHost">
+    <h2 id="pkT">مسابقة الحروف</h2>
+    <p style="margin:8px auto 14px">اختر «شاشة العرض» على الجهاز المتصل بالسبورة. المتسابقون يمسحون رمز QR الذي سيظهر لهم.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+      <button class="btn" id="asHost">شاشة العرض</button>
+      <p style="margin-top:10px">أو متسابق: أدخل رمز الغرفة</p>
+      <input class="codein" id="codeIn" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="رمز الغرفة">
+      <button class="btn ghost" id="joinBtn">دخول</button>
+    </div>
+  </div>
+  <div id="pkTeam" style="display:none;flex-direction:column;gap:12px;align-items:center">
+    <h2>اختر فريقك</h2>
+    <p>الغرفة <b id="pkCode" style="direction:ltr;display:inline-block"></b></p>
+    <button class="btn r" data-team="r">الفريق الأحمر</button>
+    <button class="btn g" data-team="g">الفريق الأخضر</button>
+  </div>
+</div>
+
+<div class="join" id="joinOv" role="dialog" aria-label="رمز الدخول">
+  <h2 style="font-family:'Reem Kufi',sans-serif;margin:0;font-size:2rem">امسح الرمز للدخول إلى المسابقة</h2>
+  <div class="qr" id="qrBig"></div>
+  <p>أو ادخل الرابط واكتب رمز الغرفة</p>
+  <div class="code" id="codeBig"></div>
+  <p id="devsBig"></p>
+  <button class="btn" id="joinClose">بدء اللعب</button>
+</div>
+
+<div class="phone" id="phone">
+  <h2 id="pTeam">الفريق الأحمر</h2>
+  <div class="pq" id="pQ">انتظروا السؤال…</div>
+  <button class="pbtn" id="pBtn" disabled>اضغط!</button>
+  <div class="pstat" id="pStat" aria-live="assertive"></div>
+  <div class="ptimer" id="pTimer"></div>
+  <button class="btn plink" id="pRole">تغيير الفريق</button>
+</div>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>مسابقة الحروف</h1>
+      <p class="sub">ثقافة عامة: جغرافيا، عواصم، علوم، دين، حيوانات، البحرين</p>
+    </div>
+    <div class="score" aria-live="polite">
+      <div class="team r"><b id="sr">0</b><span>الفريق الأحمر</span></div>
+      <div class="team g"><b id="sg">0</b><span>الفريق الأخضر</span></div>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="status"></div>
+
+  <div class="layout">
+    <div class="board"><svg id="svg" role="grid" aria-label="لوحة الحروف"></svg></div>
+    <aside>
+      <h2>طريقة اللعب</h2>
+      <ul>
+        <li><span class="dot" style="background:var(--red)"></span>الفريق الأحمر يصل بين اليمين واليسار.</li>
+        <li><span class="dot" style="background:var(--green)"></span>الفريق الأخضر يصل بين الأعلى والأسفل.</li>
+        <li>يُختار حرف فيظهر سؤال تبدأ إجابته بذلك الحرف، للفريقين معاً.</li>
+        <li>أسرع فريق يضغط زره يجيب: الأحمر بزر <b>A</b>، والأخضر بزر <b>L</b>، أو بالضغط على الزرين في الشاشة.</li>
+        <li>إن أخطأ، يُمنع من الضغط وتنتقل الفرصة للفريق الآخر.</li>
+        <li>أول فريق يُكمل مساره يفوز بالجولة.</li>
+        <li>للتراجع، افتح الخلية واضغط «إفراغ الخلية».</li>
+      </ul>
+      <div class="stack">
+        <button class="btn" id="newRound">جولة جديدة</button>
+        <button class="btn ghost" id="resetScore">تصفير النتيجة</button>
+        
+      </div>
+      <div class="roombox">
+        <div class="lesson">رمز الغرفة</div>
+        <div class="code" id="codeSmall">----</div>
+        <div class="qr" id="qrSmall"></div>
+        <div class="devs" id="devs">جارٍ الاتصال…</div>
+        <button class="btn ghost" id="showJoin" style="width:100%;margin-top:8px">إظهار رمز الدخول بحجم كبير</button>
+        <button class="btn ghost" id="newRoom" style="width:100%;margin-top:6px">غرفة جديدة</button>
+      </div>
+      <div class="set">
+        <label for="dur"><span>وقت السؤال (قبل الضغط)</span><b id="durV">30 ثانية</b></label>
+        <input type="range" id="dur" min="20" max="45" step="5" value="30">
+        <label for="durT" style="margin-top:8px"><span>مهلة الإجابة بعد الضغط</span><b id="durTV">5 ثوانٍ</b></label>
+        <input type="range" id="durT" min="3" max="15" step="1" value="5">
+        <button class="btn ghost" id="mute" style="width:100%;margin-top:10px">🔊 الصوت يعمل</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="overlay" id="ov" role="dialog" aria-modal="true" aria-labelledby="qtext">
+  <div class="card" id="card">
+    <div class="card-top">
+      <div class="big" id="bigL">أ</div>
+      <div>
+        <div class="lesson" id="lesson"></div>
+      </div>
+      <div class="timer" id="timer" aria-live="off"></div>
+    </div>
+    <div class="q" id="qtext"></div>
+    <div class="row">
+      <button class="btn buzz r" id="buzzR">الأحمر<small>زر A</small></button>
+      <button class="btn buzz g" id="buzzG">الأخضر<small>زر L</small></button>
+    </div>
+    <div class="status" id="status" aria-live="polite" style="margin:10px 0"></div>
+    <div class="ans" id="ans"></div>
+    <div class="row judge" id="judge">
+      <button class="btn ok" id="right">✓ إجابة صحيحة</button>
+      <button class="btn bad" id="wrong">✗ إجابة خاطئة</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost" id="showAns">إظهار الإجابة</button>
+      <button class="btn ghost" id="nextQ">سؤال آخر</button>
+      <button class="btn ghost" id="startT">إعادة المؤقت</button>
+    </div>
+    <div class="row award">
+      <button class="btn r" id="giveR">للأحمر</button>
+      <button class="btn g" id="giveG">للأخضر</button>
+      <button class="btn ghost" id="clearC">إفراغ الخلية</button>
+      <button class="btn ghost" id="closeM">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const M = s => `<span class="m">${s}</span>`;
+const Q = {
+"أ": [
+{
+"l": "جغرافيا",
+"q": "ما أكبر قارات العالم مساحةً؟",
+"a": "آسيا"
+},
+{
+"l": "عواصم",
+"q": "ما عاصمة دولة الإمارات العربية المتحدة؟",
+"a": "أبوظبي"
+},
+{
+"l": "حيوانات",
+"q": "ما الحيوان الملقّب بـ«سفينة الصحراء»؟",
+"a": "الإبل"
+},
+{
+"l": "جغرافيا",
+"q": "ما أعلى قمة جبلية في العالم؟",
+"a": "إيفرست"
+},
+{
+"l": "تاريخ",
+"q": "عالم مسلم لُقّب بـ«الشيخ الرئيس» وألّف كتاب «القانون في الطب»؟",
+"a": "ابن سينا"
+}
+],
+"ب": [
+{
+"l": "عواصم",
+"q": "ما عاصمة لبنان؟",
+"a": "بيروت"
+},
+{
+"l": "لغة وأدب",
+"q": "ما اللغة الرسمية في البرازيل؟",
+"a": "البرتغالية"
+},
+{
+"l": "عواصم",
+"q": "ما عاصمة العراق؟",
+"a": "بغداد"
+},
+{
+"l": "جغرافيا",
+"q": "في أي دولة تقع مدينة ريو دي جانيرو؟",
+"a": "البرازيل"
+},
+{
+"l": "علوم",
+"q": "ما العضو الذي يفرز هرمون الإنسولين؟",
+"a": "البنكرياس"
+}
+],
+"ت": [
+{
+"l": "جغرافيا",
+"q": "ما الدولة التي عاصمتها أنقرة؟",
+"a": "تركيا"
+},
+{
+"l": "البحرين",
+"q": "ما ثمرة النخلة؟",
+"a": "التمر"
+},
+{
+"l": "عواصم",
+"q": "ما الدولة العربية التي تحمل عاصمتها اسمها نفسه وتقع بين الجزائر وليبيا؟",
+"a": "تونس"
+},
+{
+"l": "علوم",
+"q": "جهاز يُستعمل لرصد الأجرام السماوية البعيدة؟",
+"a": "التلسكوب"
+},
+{
+"l": "حيوانات",
+"q": "ما أكبر الزواحف الحية في العالم؟",
+"a": "التمساح"
+}
+],
+"ث": [
+{
+"l": "حيوانات",
+"q": "ما الحيوان الذي يُضرب به المثل في المكر والحيلة؟",
+"a": "الثعلب"
+},
+{
+"l": "علوم",
+"q": "كم عدد أضلاع المثلث؟",
+"a": "ثلاثة"
+},
+{
+"l": "علوم",
+"q": "نبات قريب من البصل، له رائحة نفّاذة ويُستعمل في الطبخ؟",
+"a": "الثوم"
+},
+{
+"l": "علوم",
+"q": "ما وحدة قياس الزمن الأساسية في النظام الدولي للوحدات؟",
+"a": "الثانية"
+},
+{
+"l": "علوم",
+"q": "عنقود نجمي مشهور يُرى بالعين المجردة ويُسمّى «الأخوات السبع»؟",
+"a": "الثريا"
+}
+],
+"ج": [
+{
+"l": "جغرافيا",
+"q": "ما أكبر دولة عربية مساحةً؟",
+"a": "الجزائر"
+},
+{
+"l": "علوم",
+"q": "ما أكبر عضو في جسم الإنسان؟",
+"a": "الجلد"
+},
+{
+"l": "جغرافيا",
+"q": "مدينة سعودية على البحر الأحمر، تُعدّ بوابة الحرمين؟",
+"a": "جدة"
+},
+{
+"l": "تاريخ",
+"q": "عالم مسلم يُلقّب بأبي الكيمياء؟",
+"a": "جابر بن حيان"
+},
+{
+"l": "جغرافيا",
+"q": "ما اسم المضيق الذي يفصل بين المغرب وإسبانيا؟",
+"a": "جبل طارق"
+}
+],
+"ح": [
+{
+"l": "حيوانات",
+"q": "ما الطائر الذي يُرمز به إلى السلام؟",
+"a": "الحمامة"
+},
+{
+"l": "علوم",
+"q": "ما المعدن الذي يُصنع منه الفولاذ أساساً؟",
+"a": "الحديد"
+},
+{
+"l": "جغرافيا",
+"q": "مدينة سورية شهيرة بقلعتها التاريخية؟",
+"a": "حلب"
+},
+{
+"l": "تاريخ",
+"q": "ما المعركة الشهيرة عام 1187م التي مهّدت لتحرير القدس؟",
+"a": "حطين"
+},
+{
+"l": "حيوانات",
+"q": "ما أكبر حيوان عاش على وجه الأرض؟",
+"a": "الحوت الأزرق"
+}
+],
+"خ": [
+{
+"l": "البحرين",
+"q": "في أي مسطّح مائي تقع مملكة البحرين؟",
+"a": "الخليج العربي"
+},
+{
+"l": "دين",
+"q": "كم عدد أركان الإسلام؟",
+"a": "خمسة"
+},
+{
+"l": "عواصم",
+"q": "ما عاصمة السودان؟",
+"a": "الخرطوم"
+},
+{
+"l": "تاريخ",
+"q": "عالم رياضيات مسلم اشتُقّ من اسمه مصطلح «الخوارزميات»؟",
+"a": "الخوارزمي"
+},
+{
+"l": "تاريخ",
+"q": "من الصحابي الملقّب بـ«سيف الله المسلول»؟",
+"a": "خالد بن الوليد"
+}
+],
+"د": [
+{
+"l": "عواصم",
+"q": "ما عاصمة سوريا؟",
+"a": "دمشق"
+},
+{
+"l": "عواصم",
+"q": "ما عاصمة دولة قطر؟",
+"a": "الدوحة"
+},
+{
+"l": "البحرين",
+"q": "ما عملة مملكة البحرين؟",
+"a": "الدينار"
+},
+{
+"l": "جغرافيا",
+"q": "ما النهر الذي يمرّ في مدينة بغداد؟",
+"a": "دجلة"
+},
+{
+"l": "عواصم",
+"q": "ما الدولة الأوروبية التي عاصمتها كوبنهاغن؟",
+"a": "الدنمارك"
+}
+],
+"ذ": [
+{
+"l": "علوم",
+"q": "معدن نفيس أصفر اللون تُصنع منه الحُلي؟",
+"a": "الذهب"
+},
+{
+"l": "دين",
+"q": "في أي شهر هجري يؤدي المسلمون فريضة الحج؟",
+"a": "ذو الحجة"
+},
+{
+"l": "حيوانات",
+"q": "حشرة منزلية مزعجة لها جناحان وتنقل الأمراض؟",
+"a": "الذبابة"
+},
+{
+"l": "علوم",
+"q": "ما أصغر جزء من العنصر يحمل خصائصه؟",
+"a": "الذرة"
+},
+{
+"l": "دين",
+"q": "من الملك الذي ذُكر في سورة الكهف وبنى سدّاً من الحديد؟",
+"a": "ذو القرنين"
+}
+],
+"ر": [
+{
+"l": "عواصم",
+"q": "ما عاصمة المملكة العربية السعودية؟",
+"a": "الرياض"
+},
+{
+"l": "عواصم",
+"q": "ما عاصمة إيطاليا؟",
+"a": "روما"
+},
+{
+"l": "جغرافيا",
+"q": "ما أكبر دولة في العالم مساحةً؟",
+"a": "روسيا"
+},
+{
+"l": "علوم",
+"q": "ما العضو المسؤول عن تبادل الغازات أثناء التنفس؟",
+"a": "الرئتان"
+},
+{
+"l": "دين",
+"q": "ما الشهر الهجري الذي يسبق شعبان؟",
+"a": "رجب"
+}
+],
+"ز": [
+{
+"l": "علوم",
+"q": "ما الكوكب المشهور بحلقاته الكبيرة؟",
+"a": "زحل"
+},
+{
+"l": "حيوانات",
+"q": "ما أطول حيوان بري في العالم؟",
+"a": "الزرافة"
+},
+{
+"l": "دين",
+"q": "شجرة مباركة ذُكرت في القرآن الكريم ويُستخرج من ثمرها زيت؟",
+"a": "الزيتون"
+},
+{
+"l": "عواصم",
+"q": "ما الدولة الأفريقية التي عاصمتها هراري؟",
+"a": "زيمبابوي"
+},
+{
+"l": "دين",
+"q": "ما اسم البئر المباركة في المسجد الحرام؟",
+"a": "زمزم"
+}
+],
+"س": [
+{
+"l": "علوم",
+"q": "كم عدد أيام الأسبوع؟",
+"a": "سبعة"
+},
+{
+"l": "حيوانات",
+"q": "زاحف بطيء يحمل بيته على ظهره؟",
+"a": "السلحفاة"
+},
+{
+"l": "جغرافيا",
+"q": "ما أكبر دولة في شبه الجزيرة العربية مساحةً؟",
+"a": "السعودية"
+},
+{
+"l": "عواصم",
+"q": "ما عاصمة كوريا الجنوبية؟",
+"a": "سيول"
+},
+{
+"l": "عواصم",
+"q": "ما الدولة الأوروبية التي عاصمتها ستوكهولم؟",
+"a": "السويد"
+}
+],
+"ش": [
+{
+"l": "علوم",
+"q": "ما النجم الذي تدور حوله الأرض؟",
+"a": "الشمس"
+},
+{
+"l": "رياضة",
+"q": "لعبة ذهنية فيها ملك ووزير وحصان وقلعة؟",
+"a": "الشطرنج"
+},
+{
+"l": "علوم",
+"q": "ما أبرد فصول السنة؟",
+"a": "الشتاء"
+},
+{
+"l": "دين",
+"q": "ما الشهر الهجري الذي يلي رمضان؟",
+"a": "شوال"
+},
+{
+"l": "علوم",
+"q": "ما الأوعية الدموية التي تحمل الدم من القلب إلى أنحاء الجسم؟",
+"a": "الشرايين"
+}
+],
+"ص": [
+{
+"l": "عواصم",
+"q": "ما عاصمة اليمن؟",
+"a": "صنعاء"
+},
+{
+"l": "جغرافيا",
+"q": "ما أكبر صحراء حارّة في العالم؟",
+"a": "الصحراء الكبرى"
+},
+{
+"l": "جغرافيا",
+"q": "في أي دولة يقع السور العظيم؟",
+"a": "الصين"
+},
+{
+"l": "تاريخ",
+"q": "من القائد المسلم الذي حرّر القدس من الصليبيين عام 1187م؟",
+"a": "صلاح الدين الأيوبي"
+},
+{
+"l": "حيوانات",
+"q": "طائر جارح يُستخدم في الصيد ويُعدّ رمزاً تراثياً في الخليج؟",
+"a": "الصقر"
+}
+],
+"ض": [
+{
+"l": "حيوانات",
+"q": "حيوان برمائي ينقّ ويقفز؟",
+"a": "الضفدع"
+},
+{
+"l": "علوم",
+"q": "ما الشيء الذي تبلغ سرعته نحو 300 ألف كيلومتر في الثانية؟",
+"a": "الضوء"
+},
+{
+"l": "حيوانات",
+"q": "حيوان مفترس يشبه صوته الضحك؟",
+"a": "الضبع"
+},
+{
+"l": "لغة وأدب",
+"q": "تُلقّب اللغة العربية بلغة …؟",
+"a": "الضاد"
+},
+{
+"l": "دين",
+"q": "صلاة تطوّع تُصلّى بعد ارتفاع الشمس وقبل الظهر؟",
+"a": "الضحى"
+}
+],
+"ط": [
+{
+"l": "عواصم",
+"q": "ما عاصمة اليابان؟",
+"a": "طوكيو"
+},
+{
+"l": "عواصم",
+"q": "ما عاصمة ليبيا؟",
+"a": "طرابلس"
+},
+{
+"l": "حيوانات",
+"q": "طائر يفرد ريش ذيله الملوّن كالمروحة؟",
+"a": "الطاووس"
+},
+{
+"l": "تاريخ",
+"q": "من القائد الذي عبر المضيق وفتح الأندلس عام 711م؟",
+"a": "طارق بن زياد"
+},
+{
+"l": "علوم",
+"q": "ما الطبقة الجوية التي تحمي الأرض من الأشعة فوق البنفسجية؟",
+"a": "طبقة الأوزون"
+}
+],
+"ظ": [
+{
+"l": "علوم",
+"q": "ما الجزء الصلب الذي ينمو في أطراف الأصابع؟",
+"a": "الظفر"
+},
+{
+"l": "دين",
+"q": "ما الصلاة الرباعية التي تُؤدّى بعد منتصف النهار؟",
+"a": "الظهر"
+},
+{
+"l": "حيوانات",
+"q": "حيوان رشيق يُضرب به المثل في جمال العينين، وهو الغزال؟",
+"a": "الظبي"
+},
+{
+"l": "علوم",
+"q": "ماذا يتكوّن خلف جسم معتم عند سقوط الضوء عليه؟",
+"a": "الظل"
+},
+{
+"l": "لغة وأدب",
+"q": "ما عكس كلمة «النور»؟",
+"a": "الظلام"
+}
+],
+"ع": [
+{
+"l": "عواصم",
+"q": "ما عاصمة الأردن؟",
+"a": "عمّان"
+},
+{
+"l": "علوم",
+"q": "ما أقرب الكواكب إلى الشمس؟",
+"a": "عطارد"
+},
+{
+"l": "جغرافيا",
+"q": "دولة عربية يجري فيها نهرا دجلة والفرات؟",
+"a": "العراق"
+},
+{
+"l": "تاريخ",
+"q": "من ثاني الخلفاء الراشدين؟",
+"a": "عمر بن الخطاب"
+},
+{
+"l": "حيوانات",
+"q": "حيوان له ثمانية أرجل وينسج بيته بخيوط حريرية؟",
+"a": "العنكبوت"
+}
+],
+"غ": [
+{
+"l": "حيوانات",
+"q": "طائر أسود اللون يُضرب به المثل في التشاؤم؟",
+"a": "الغراب"
+},
+{
+"l": "علوم",
+"q": "ماذا يتكوّن في السماء من تكاثف بخار الماء؟",
+"a": "الغيوم"
+},
+{
+"l": "حيوانات",
+"q": "حيوان رشيق سريع يعيش في الصحراء ويُسمّى أيضاً الظبي؟",
+"a": "الغزال"
+},
+{
+"l": "تاريخ",
+"q": "ما أول معركة كبرى خاضها المسلمون في السنة الثانية للهجرة؟",
+"a": "غزوة بدر"
+},
+{
+"l": "عواصم",
+"q": "ما الدولة الأفريقية التي عاصمتها أكرا؟",
+"a": "غانا"
+}
+],
+"ف": [
+{
+"l": "جغرافيا",
+"q": "في أي دولة يقع برج إيفل؟",
+"a": "فرنسا"
+},
+{
+"l": "حيوانات",
+"q": "ما أكبر حيوان بري في العالم؟",
+"a": "الفيل"
+},
+{
+"l": "رياضة",
+"q": "ما معدن ميدالية المركز الثاني في الأولمبياد؟",
+"a": "الفضة"
+},
+{
+"l": "جغرافيا",
+"q": "نهر ينبع من تركيا ويمرّ بسوريا والعراق ويلتقي بدجلة؟",
+"a": "الفرات"
+},
+{
+"l": "علوم",
+"q": "ما العلم الذي يدرس المادة والطاقة والحركة؟",
+"a": "الفيزياء"
+}
+],
+"ق": [
+{
+"l": "دين",
+"q": "ما أول مسجد بُني في الإسلام؟",
+"a": "مسجد قباء"
+},
+{
+"l": "عواصم",
+"q": "ما عاصمة جمهورية مصر العربية؟",
+"a": "القاهرة"
+},
+{
+"l": "علوم",
+"q": "ما التابع الطبيعي الوحيد للأرض؟",
+"a": "القمر"
+},
+{
+"l": "دين",
+"q": "ما المدينة التي يقع فيها المسجد الأقصى؟",
+"a": "القدس"
+},
+{
+"l": "تاريخ",
+"q": "مدينة أندلسية اشتهرت بجامعها الكبير وكانت عاصمة للدولة الأموية في الأندلس؟",
+"a": "قرطبة"
+}
+],
+"ك": [
+{
+"l": "دين",
+"q": "ما قبلة المسلمين في صلاتهم؟",
+"a": "الكعبة"
+},
+{
+"l": "علوم",
+"q": "ما أكبر غدة في جسم الإنسان؟",
+"a": "الكبد"
+},
+{
+"l": "جغرافيا",
+"q": "دولة خليجية تحمل عاصمتها اسمها نفسه، وتجاور العراق؟",
+"a": "الكويت"
+},
+{
+"l": "جغرافيا",
+"q": "ما أعلى جبل في قارة أفريقيا؟",
+"a": "كليمنجارو"
+},
+{
+"l": "علوم",
+"q": "ما العنصر الكيميائي الذي رمزه C؟",
+"a": "الكربون"
+}
+],
+"ل": [
+{
+"l": "البحرين",
+"q": "ما الثروة البحرية التي اشتهرت بها البحرين قبل اكتشاف النفط؟",
+"a": "اللؤلؤ"
+},
+{
+"l": "عواصم",
+"q": "ما عاصمة المملكة المتحدة؟",
+"a": "لندن"
+},
+{
+"l": "جغرافيا",
+"q": "دولة عربية تتوسّط علمَها شجرة الأرز؟",
+"a": "لبنان"
+},
+{
+"l": "عواصم",
+"q": "ما عاصمة البرتغال؟",
+"a": "لشبونة"
+},
+{
+"l": "علوم",
+"q": "سائل في الفم يبدأ به هضم النشويات؟",
+"a": "اللعاب"
+}
+],
+"م": [
+{
+"l": "البحرين",
+"q": "ما عاصمة مملكة البحرين؟",
+"a": "المنامة"
+},
+{
+"l": "دين",
+"q": "في أي مدينة وُلد النبي محمد ﷺ؟",
+"a": "مكة المكرمة"
+},
+{
+"l": "علوم",
+"q": "ما الكوكب الملقّب بالكوكب الأحمر؟",
+"a": "المريخ"
+},
+{
+"l": "عواصم",
+"q": "ما الدولة العربية التي عاصمتها نواكشوط؟",
+"a": "موريتانيا"
+},
+{
+"l": "علوم",
+"q": "ما أكبر كواكب المجموعة الشمسية؟",
+"a": "المشتري"
+}
+],
+"ن": [
+{
+"l": "جغرافيا",
+"q": "ما أطول نهر في قارة أفريقيا؟",
+"a": "النيل"
+},
+{
+"l": "حيوانات",
+"q": "ما الحشرة التي تصنع العسل؟",
+"a": "النحلة"
+},
+{
+"l": "البحرين",
+"q": "ما الشجرة التي تُثمر التمر؟",
+"a": "النخلة"
+},
+{
+"l": "علوم",
+"q": "ما الغاز الذي يشكّل نحو 78% من الهواء الجوي؟",
+"a": "النيتروجين"
+},
+{
+"l": "علوم",
+"q": "من العالم الذي صاغ قوانين الحركة الثلاثة وقانون الجاذبية؟",
+"a": "نيوتن"
+}
+],
+"هـ": [
+{
+"l": "جغرافيا",
+"q": "في أي دولة يقع تاج محل؟",
+"a": "الهند"
+},
+{
+"l": "علوم",
+"q": "ماذا يُسمّى القمر في أول ليالي الشهر الهجري؟",
+"a": "الهلال"
+},
+{
+"l": "دين",
+"q": "ما الطائر الذي جاء النبيَّ سليمان بخبر ملكة سبأ؟",
+"a": "الهدهد"
+},
+{
+"l": "عواصم",
+"q": "ما الدولة الأوروبية التي عاصمتها أمستردام؟",
+"a": "هولندا"
+},
+{
+"l": "علوم",
+"q": "ما المادة في خلايا الدم الحمراء التي تنقل الأكسجين؟",
+"a": "الهيموغلوبين"
+}
+],
+"و": [
+{
+"l": "عواصم",
+"q": "ما عاصمة الولايات المتحدة الأمريكية؟",
+"a": "واشنطن"
+},
+{
+"l": "حيوانات",
+"q": "حيوان ضخم له قرن على أنفه؟",
+"a": "وحيد القرن"
+},
+{
+"l": "حيوانات",
+"q": "ما الحيوان الثديي القادر على الطيران، ويُسمّى أيضاً الخفاش؟",
+"a": "الوطواط"
+},
+{
+"l": "علوم",
+"q": "ما وحدة قياس القدرة الكهربائية؟",
+"a": "الواط"
+},
+{
+"l": "علوم",
+"q": "ما الوعاء الدموي الذي يعيد الدم إلى القلب؟",
+"a": "الوريد"
+}
+],
+"ي": [
+{
+"l": "جغرافيا",
+"q": "ما الدولة الملقّبة ببلاد الشمس المشرقة؟",
+"a": "اليابان"
+},
+{
+"l": "جغرافيا",
+"q": "ما الدولة العربية التي عاصمتها صنعاء؟",
+"a": "اليمن"
+},
+{
+"l": "جغرافيا",
+"q": "ما العملة المستعملة في معظم دول الاتحاد الأوروبي؟",
+"a": "اليورو"
+},
+{
+"l": "جغرافيا",
+"q": "ما أول شهور السنة الميلادية؟",
+"a": "يناير"
+},
+{
+"l": "عواصم",
+"q": "ما الدولة الأوروبية التي عاصمتها أثينا؟",
+"a": "اليونان"
+}
+]
+};
+const LETTERS = Object.keys(Q);
+const N = 5, S = 52, W = Math.sqrt(3)*S;
+const svg = document.getElementById('svg');
+let grid = [], owner = [], cellQ = [], deck = [], current = null, over = false;
+let score = {r:0,g:0};
+
+function center(r,c){
+  const odd = ((r%2)+2)%2 === 1;
+  return {x:(c+1.5)*W + (odd?W/2:0), y:(r+1.5)*1.5*S + S*0.5};
+}
+function hexPts(x,y,s){
+  let p=[];for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);p.push((x+s*Math.cos(a)).toFixed(1)+','+(y+s*Math.sin(a)).toFixed(1));}
+  return p.join(' ');
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  svg.innerHTML='';
+  const vbW=(N+3)*W, vbH=(N+2)*1.5*S+S*1.6;
+  svg.setAttribute('viewBox',`0 0 ${vbW.toFixed(0)} ${vbH.toFixed(0)}`);
+  const ns='http://www.w3.org/2000/svg';
+  // edges: green top/bottom, red left/right
+  for(let c=0;c<N;c++){[-1,N].forEach(r=>{const {x,y}=center(r,c);const p=document.createElementNS(ns,'polygon');p.setAttribute('points',hexPts(x,y,S-3));p.setAttribute('class','edge g');svg.appendChild(p);});}
+  for(let r=0;r<N;r++){[-1,N].forEach(c=>{const {x,y}=center(r,c);const p=document.createElementNS(ns,'polygon');p.setAttribute('points',hexPts(x,y,S-3));p.setAttribute('class','edge r');svg.appendChild(p);});}
+  const letters = shuffle([...LETTERS]).slice(0,N*N);
+  grid=[];owner=[];cellQ=[];
+  for(let r=0;r<N;r++){grid.push([]);owner.push([]);cellQ.push([]);
+    for(let c=0;c<N;c++){
+      const L=letters[r*N+c];grid[r].push(L);owner[r].push(null);cellQ[r].push(null);
+      const {x,y}=center(r,c);
+      const g=document.createElementNS(ns,'g');g.setAttribute('class','hex');g.setAttribute('tabindex','0');
+      g.setAttribute('role','button');g.setAttribute('aria-label','حرف '+L);g.dataset.r=r;g.dataset.c=c;
+      const p=document.createElementNS(ns,'polygon');p.setAttribute('points',hexPts(x,y,S-3));
+      const t=document.createElementNS(ns,'text');t.setAttribute('x',x);t.setAttribute('y',y+2);
+      t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','middle');t.textContent=L;
+      g.append(p,t);svg.appendChild(g);
+      g.addEventListener('click',()=>openCell(r,c));
+      g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCell(r,c);}});
+    }}
+  over=false;const b=document.getElementById('banner');b.className='banner';b.textContent='';
+}
+
+function cellEl(r,c){return svg.querySelector(`.hex[data-r="${r}"][data-c="${c}"]`);}
+function neighbors(r,c){
+  const odd=r%2===1;
+  const d=odd?[[0,-1],[0,1],[-1,0],[-1,1],[1,0],[1,1]]:[[0,-1],[0,1],[-1,-1],[-1,0],[1,-1],[1,0]];
+  return d.map(([dr,dc])=>[r+dr,c+dc]).filter(([a,b])=>a>=0&&a<N&&b>=0&&b<N);
+}
+function findPath(team){
+  // red: col 0 -> col N-1 ; green: row 0 -> row N-1
+  const start=[],prev={},seen=new Set();
+  for(let i=0;i<N;i++){const [r,c]=team==='r'?[i,0]:[0,i];if(owner[r][c]===team){start.push([r,c]);seen.add(r+','+c);}}
+  const queue=[...start];
+  while(queue.length){const [r,c]=queue.shift();
+    if((team==='r'&&c===N-1)||(team==='g'&&r===N-1)){
+      const path=[[r,c]];let k=r+','+c;while(prev[k]){path.push(prev[k]);k=prev[k].join(',');}return path;}
+    for(const [a,b] of neighbors(r,c)){const k=a+','+b;if(!seen.has(k)&&owner[a][b]===team){seen.add(k);prev[k]=[r,c];queue.push([a,b]);}}
+  }
+  return null;
+}
+
+// ---------- sound ----------
+let actx=null,muted=false;
+function ctx(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(actx&&actx.state==='suspended')actx.resume();return actx;}
+function tone(f,start,dur,type='sine',vol=.18,f2){
+  const c=ctx();if(!c||muted)return;
+  const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+start;
+  o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.05);
+}
+const SFX={
+  open(){tone(440,0,.12,'triangle',.15,880);tone(880,.1,.15,'triangle',.12);},
+  tick(){tone(1200,0,.05,'square',.06);},
+  tickLast(){tone(1500,0,.08,'square',.1);},
+  right(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.25,'triangle',.18));},
+  wrong(){tone(160,0,.45,'sawtooth',.2,110);tone(120,0,.45,'square',.08);},
+  swap(){tone(300,0,.18,'sine',.15,700);tone(700,.18,.18,'sine',.15,300);},
+  buzz(){tone(880,0,.08,'square',.16);tone(660,.08,.22,'square',.16);},
+  timeout(){tone(660,0,.25,'triangle',.18);tone(440,.25,.25,'triangle',.18);tone(262,.5,.5,'triangle',.2);},
+  win(){[523,659,784,659,784,1047].forEach((f,i)=>tone(f,i*.13,.3,'triangle',.2));tone(1047,.8,.8,'triangle',.18);tone(784,.8,.8,'sine',.12);}
+};
+
+// ---------- settings ----------
+const dur=document.getElementById('dur'),durT=document.getElementById('durT');
+function loadSet(){try{const v=JSON.parse(localStorage.getItem('huroof-gk-set')||'{}');if(v.d)dur.value=v.d;if(v.t)durT.value=v.t;if(v.m)muted=true;}catch(e){}}
+function saveSet(){try{localStorage.setItem('huroof-gk-set',JSON.stringify({d:dur.value,t:durT.value,m:muted}));}catch(e){}}
+function paintSet(){document.getElementById('durV').textContent=dur.value+' ثانية';document.getElementById('durTV').textContent=durT.value+(+durT.value<=10?' ثوانٍ':' ثانية');
+  document.getElementById('mute').textContent=muted?'🔇 الصوت متوقف':'🔊 الصوت يعمل';}
+dur.oninput=durT.oninput=()=>{paintSet();saveSet();};
+document.getElementById('mute').onclick=()=>{muted=!muted;paintSet();saveSet();if(!muted)SFX.tick();};
+loadSet();paintSet();
+
+// ---------- modal ----------
+const ov=document.getElementById('ov');let timerId=null,lastFocus=null;
+// phase: 'wait' (buzzers open) | 'answer' (a team is answering) | 'done'
+let epoch=0,phase='done',turn=null,locked={r:false,g:false},remain=0;
+const TN={r:'الفريق الأحمر',g:'الفريق الأخضر'};
+const $=id=>document.getElementById(id);
+function draw(L,prev){const n=Q[L].length;let i;do{i=Math.floor(Math.random()*n);}while(n>1&&i===prev);return i;}
+function setStatus(txt){$('status').textContent=txt;}
+function paintBuzz(){
+  ['r','g'].forEach(t=>{const b=$(t==='r'?'buzzR':'buzzG');
+    b.classList.toggle('lit',turn===t&&phase==='answer');b.classList.toggle('out',locked[t]||(phase==='answer'&&turn!==t));
+    b.disabled=phase!=='wait'||locked[t];});
+  $('judge').classList.toggle('show',phase==='answer');
+  sync();
+}
+function showQ(){
+  const {r,c}=current;if(cellQ[r][c]===null)cellQ[r][c]=draw(grid[r][c]);
+  const item=Q[grid[r][c]][cellQ[r][c]];
+  $('bigL').textContent=grid[r][c];$('lesson').textContent=item.l;$('qtext').innerHTML=item.q;
+  const a=$('ans');a.innerHTML='الإجابة: '+item.a;a.classList.remove('show');
+  epoch++;locked={r:false,g:false};turn=null;phase='wait';setStatus('الفريقان: من يضغط أولاً؟');paintBuzz();
+  runClock(+dur.value,onQuestionTimeout);
+}
+function openCell(r,c){
+  if(over)return;
+  current={r,c};lastFocus=document.activeElement;SFX.open();showQ();
+  ov.classList.add('show');$('buzzR').focus();
+}
+function closeModal(){ov.classList.remove('show');stopTimer();phase='done';sync();if(lastFocus)lastFocus.focus();}
+function stopTimer(){clearInterval(timerId);timerId=null;const t=$('timer');t.textContent='';t.classList.remove('low');}
+function runClock(sec,onEnd){
+  stopTimer();remain=sec;const t=$('timer');t.textContent=remain;sync();
+  timerId=setInterval(()=>{remain--;t.textContent=remain;t.classList.toggle('low',remain<=5);
+    if(remain>0&&remain<=5)SFX.tickLast();else if(remain>0&&remain<=10&&phase==='wait')SFX.tick();
+    if(remain<=0){clearInterval(timerId);timerId=null;t.textContent='انتهى';onEnd();}
+  },1000);
+}
+let qRemain=0;
+function onQuestionTimeout(){SFX.timeout();phase='done';paintBuzz();setStatus('انتهى الوقت ولم يُجب أحد. اعرض الإجابة أو اختر «سؤال آخر».');}
+function onAnswerTimeout(){SFX.timeout();setStatus('انتهت مهلة '+TN[turn]+'.');onWrong(true);}
+function buzz(team){
+  if(phase!=='wait'||locked[team]||!ov.classList.contains('show'))return;
+  qRemain=remain;turn=team;phase='answer';SFX.buzz();
+  setStatus(TN[team]+' ضغط أولاً! أجب الآن.');paintBuzz();
+  runClock(+durT.value,onAnswerTimeout);
+}
+function onWrong(fromTimeout){
+  if(phase!=='answer')return;
+  const card=$('card');card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');
+  if(!fromTimeout)SFX.wrong();
+  locked[turn]=true;const other=turn==='r'?'g':'r';
+  if(locked[other]){
+    phase='done';stopTimer();paintBuzz();$('ans').classList.add('show');
+    setStatus('أخطأ الفريقان. هذه الإجابة، ويمكنك اختيار «سؤال آخر».');return;
+  }
+  // other team gets the chance directly
+  setTimeout(()=>{SFX.swap();turn=other;phase='answer';paintBuzz();
+    setStatus('أخطأ '+TN[other==='r'?'g':'r']+'. الفرصة الآن لـ'+TN[other]+'.');
+    runClock(+durT.value,onAnswerTimeout);},fromTimeout?700:450);
+  phase='answer';paintBuzz();
+}
+function setOwner(team){
+  const {r,c}=current;owner[r][c]=team;
+  const el=cellEl(r,c);el.classList.remove('red','green','win');
+  if(team==='r')el.classList.add('red');if(team==='g')el.classList.add('green');
+  closeModal();
+  if(team){const p=findPath(team);if(p)win(team,p);else SFX.right();}
+}
+function win(team,path){
+  over=true;score[team]++;SFX.win();
+  document.getElementById('sr').textContent=score.r;document.getElementById('sg').textContent=score.g;
+  path.forEach(([r,c])=>cellEl(r,c).classList.add('win'));
+  const b=document.getElementById('banner');
+  b.style.background=team==='r'?'var(--red)':'var(--green)';
+  b.textContent=team==='r'?'فاز الفريق الأحمر بالجولة!':'فاز الفريق الأخضر بالجولة!';
+  b.classList.add('show');
+}
+
+document.getElementById('right').onclick=()=>{if(phase==='answer')setOwner(turn);};
+document.getElementById('wrong').onclick=()=>onWrong(false);
+document.getElementById('buzzR').onclick=()=>buzz('r');
+document.getElementById('buzzG').onclick=()=>buzz('g');
+document.addEventListener('keydown',e=>{if(!ov.classList.contains('show')||e.repeat)return;
+  if(e.code==='KeyA'){e.preventDefault();buzz('r');}else if(e.code==='KeyL'){e.preventDefault();buzz('g');}});
+document.getElementById('showAns').onclick=()=>{stopTimer();phase='done';paintBuzz();document.getElementById('ans').classList.add('show');};
+document.getElementById('nextQ').onclick=()=>{cellQ[current.r][current.c]=draw(grid[current.r][current.c],cellQ[current.r][current.c]);SFX.open();showQ();};
+document.getElementById('startT').onclick=()=>{if(phase==='answer')runClock(+durT.value,onAnswerTimeout);else{phase='wait';paintBuzz();setStatus('الفريقان: من يضغط أولاً؟');runClock(+dur.value,onQuestionTimeout);}};
+document.getElementById('giveR').onclick=()=>setOwner('r');
+document.getElementById('giveG').onclick=()=>setOwner('g');
+document.getElementById('clearC').onclick=()=>setOwner(null);
+document.getElementById('closeM').onclick=closeModal;
+ov.addEventListener('click',e=>{if(e.target===ov)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('show'))closeModal();});
+document.getElementById('newRound').onclick=build;
+document.getElementById('resetScore').onclick=()=>{score={r:0,g:0};document.getElementById('sr').textContent=0;document.getElementById('sg').textContent=0;};
+build();
+
+// ---------- phones (Supabase Realtime) ----------
+const SB_URL='https://xafozswqbmydqfgurvla.supabase.co';
+const SB_KEY='sb_publishable_0J6utd1edGTRV75-QHVEFw_FJw_c_Sn';
+const BASE=location.origin+location.pathname;
+let role=null,roomCode=null,chan=null,ready=false,lastState=null,pClock=null,pressedEpoch=-1;
+const myId=Math.random().toString(36).slice(2,10);
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+
+function connect(code){
+  if(chan){try{sb.removeChannel(chan);}catch(e){}chan=null;ready=false;}
+  roomCode=code;if(!sb){paintConn();return;}
+  chan=sb.channel('huroof-'+code,{config:{broadcast:{self:false},presence:{key:myId}}});
+  chan.on('broadcast',{event:'state'},({payload:d})=>{
+    if(role!=='r'&&role!=='g')return;if(!d||typeof d!=='object')return;
+    const prev=lastState;lastState=d;
+    if(d.phase==='answer'&&d.turn===role&&(!prev||prev.phase!=='answer'||prev.turn!==role)){if(navigator.vibrate)navigator.vibrate([100,60,100]);SFX.right();}
+    renderPhone();
+  });
+  chan.on('broadcast',{event:'buzz'},({payload:d})=>{
+    if(role!=='host'||!d||(d.team!=='r'&&d.team!=='g')||d.epoch!==epoch)return;buzz(d.team);
+  });
+  chan.on('broadcast',{event:'hello'},()=>{if(role==='host')sync();});
+  chan.on('presence',{event:'sync'},countDevices);
+  chan.subscribe(st=>{
+    ready=st==='SUBSCRIBED';paintConn();
+    if(ready){chan.track({role:role||'none'});if(role==='host')sync();else chan.send({type:'broadcast',event:'hello',payload:{}});}
+  });
+}
+function paintConn(){countDevices();renderPhone();}
+function send(ev,payload){if(chan&&ready)chan.send({type:'broadcast',event:ev,payload});}
+
+function hostStart(fresh){
+  role='host';ls('huroof-role','host');
+  let code=ls('huroof-room');if(fresh||!code){code=String(Math.floor(1000+Math.random()*9000));ls('huroof-room',code);}
+  history.replaceState(null,'',BASE);
+  $('picker').classList.remove('show');$('phone').classList.remove('show');
+  $('codeSmall').textContent=code;$('codeBig').textContent=code;
+  const link=BASE+'?room='+code;
+  ['qrSmall','qrBig'].forEach(id=>{const el=$(id);el.innerHTML='';
+    if(window.QRCode)new QRCode(el,{text:link,width:512,height:512,correctLevel:QRCode.CorrectLevel.M});else el.textContent=link;});
+  connect(code);
+}
+function playerJoin(code){
+  roomCode=code;$('pkHost').style.display='none';$('pkTeam').style.display='flex';$('pkCode').textContent=code;
+  const t=ls('huroof-team-'+code);
+  if(t==='r'||t==='g'){setTeam(t);}else{$('picker').classList.add('show');}
+  connect(code);
+}
+function setTeam(t){
+  role=t;ls('huroof-team-'+roomCode,t);
+  $('picker').classList.remove('show');
+  const ph=$('phone');ph.className='phone show '+t;$('pTeam').textContent=TN[t];
+  if(chan&&ready)chan.track({role:t});renderPhone();
+}
+$('asHost').onclick=()=>{ctx();hostStart(false);};
+$('joinBtn').onclick=()=>{const c=$('codeIn').value.replace(/\D/g,'');if(c.length===4){history.replaceState(null,'',BASE+'?room='+c);playerJoin(c);}else $('codeIn').focus();};
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinBtn').click();});
+document.querySelectorAll('#pkTeam [data-team]').forEach(b=>b.onclick=()=>{ctx();setTeam(b.dataset.team);});
+$('pRole').onclick=()=>{ls('huroof-team-'+roomCode,null);role=null;$('phone').classList.remove('show');$('picker').classList.add('show');if(chan&&ready)chan.track({role:'none'});};
+$('showJoin').onclick=()=>$('joinOv').classList.add('show');
+$('joinClose').onclick=()=>$('joinOv').classList.remove('show');
+$('newRoom').onclick=()=>{if(confirm('إنشاء غرفة جديدة؟ سيحتاج المتسابقون لمسح الرمز الجديد.'))hostStart(true);};
+
+function currentQid(){return current&&cellQ[current.r]?cellQ[current.r][current.c]:null;}
+function sync(){
+  if(role!=='host')return;
+  const open=ov.classList.contains('show');
+  send('state',{epoch,phase:open?phase:'idle',turn,locked,qid:open?currentQid():null,q:open&&current?$('qtext').innerHTML:'',remain,cell:open&&current?grid[current.r][current.c]:null});
+}
+function renderPhone(){
+  if(role!=='r'&&role!=='g')return;
+  const st=lastState,btn=$('pBtn'),stat=$('pStat'),q=$('pQ');
+  clearInterval(pClock);$('pTimer').textContent='';btn.classList.remove('lit');
+  if(!sb){btn.disabled=true;q.textContent='';stat.textContent='تعذّر تحميل أداة الاتصال. تأكد من الإنترنت ثم حدّث الصفحة.';return;}
+  if(!ready){btn.disabled=true;q.textContent='جارٍ الاتصال بالغرفة '+roomCode+'…';stat.textContent='';return;}
+  if(!st||st.phase==='idle'||st.qid==null){btn.disabled=true;q.textContent='متصل ✓ انتظروا اختيار الحرف…';stat.textContent='';return;}
+  q.innerHTML=`<b>حرف ${st.cell}</b><br>${st.q||''}`;
+  const other=role==='r'?'g':'r';
+  if(st.phase==='wait'){
+    const lockedMe=st.locked&&st.locked[role];
+    btn.disabled=!!lockedMe||pressedEpoch===st.epoch;
+    stat.textContent=lockedMe?'أخطأ فريقكم في هذا السؤال':(pressedEpoch===st.epoch?'تم الضغط…':'اضغط إن عرفت الإجابة!');
+  }else if(st.phase==='answer'){
+    btn.disabled=true;
+    if(st.turn===role){btn.classList.add('lit');stat.textContent='فريقكم أسرع! أجيبوا الآن';}
+    else stat.textContent='الإجابة الآن لـ'+TN[other];
+  }else{btn.disabled=true;stat.textContent='انتهى السؤال';}
+  if((st.phase==='wait'||st.phase==='answer')&&st.remain>0){
+    let r=st.remain;$('pTimer').textContent=r;
+    pClock=setInterval(()=>{r--;$('pTimer').textContent=r>0?r:'';if(r<=0)clearInterval(pClock);},1000);
+  }
+}
+$('pBtn').onclick=()=>{
+  if(!lastState||lastState.phase!=='wait')return;
+  pressedEpoch=lastState.epoch;SFX.buzz();if(navigator.vibrate)navigator.vibrate(60);
+  send('buzz',{team:role,epoch:lastState.epoch});renderPhone();
+};
+function countDevices(){
+  if(role!=='host')return;
+  if(!sb){$('devs').textContent='تعذّر تحميل أداة الاتصال.';return;}
+  if(!ready){$('devs').textContent='جارٍ الاتصال…';$('devsBig').textContent='';return;}
+  let r=0,g=0;const st=chan.presenceState();
+  Object.values(st).forEach(arr=>{const x=arr[0]&&arr[0].role;if(x==='r')r++;if(x==='g')g++;});
+  const t=`جوالات متصلة: الأحمر ${r}، الأخضر ${g}`;$('devs').textContent=t;$('devsBig').textContent=t;
+}
+setInterval(()=>{if(role==='host')sync();},2000);
+(function init(){
+  const p=new URLSearchParams(location.search).get('room');
+  if(p&&/^\d{4}$/.test(p)){playerJoin(p);return;}
+  if(ls('huroof-role')==='host'){hostStart(false);return;}
+  $('picker').classList.add('show');
+})();
+</script>
+</body>
+</html>
