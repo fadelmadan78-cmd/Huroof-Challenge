@@ -122,6 +122,25 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .join .code{font-size:clamp(3rem,9vw,6rem)}
 .join p{margin:0;color:var(--muted);font-size:1.2rem}
 .codein{font-family:"Reem Kufi",sans-serif;font-size:2rem;width:min(240px,100%);text-align:center;letter-spacing:.3em;padding:8px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);direction:ltr}
+@keyframes nearR{0%,100%{fill:var(--red)}50%{fill:#ff8a96}}
+@keyframes nearG{0%,100%{fill:var(--green)}50%{fill:#7fe3a2}}
+@keyframes critR{0%,100%{fill:var(--tile)}50%{fill:var(--red)}}
+@keyframes critG{0%,100%{fill:var(--tile)}50%{fill:var(--green)}}
+@keyframes critBoth{0%,100%{fill:var(--red)}50%{fill:var(--green)}}
+.hex.near-r polygon{animation:nearR .8s ease-in-out infinite}
+.hex.near-g polygon{animation:nearG .8s ease-in-out infinite}
+.hex.crit-r polygon{animation:critR .8s ease-in-out infinite;stroke:var(--red);stroke-width:6}
+.hex.crit-g polygon{animation:critG .8s ease-in-out infinite;stroke:var(--green);stroke-width:6}
+.hex.crit-r.crit-g polygon{animation:critBoth .8s ease-in-out infinite;stroke:var(--gold)}
+.hex.crit-r text,.hex.crit-g text{animation:critTxt .8s ease-in-out infinite}
+@keyframes critTxt{50%{fill:#fff}}
+.nearmsg{display:none;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.nearmsg.show{display:flex}
+.nearmsg span{padding:6px 14px;border-radius:999px;color:#fff;font-weight:600;animation:nearPill 1s ease-in-out infinite}
+.nearmsg .r{background:var(--red)} .nearmsg .g{background:var(--green)}
+@keyframes nearPill{50%{transform:scale(1.06)}}
+.pnear{min-height:1.4em;font-weight:600;background:rgba(255,255,255,.18);border-radius:999px;padding:2px 12px}
+.pnear:empty{background:none}
 .turn{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:4px 12px;border-radius:999px;color:#fff;font-weight:600;font-size:.95rem;cursor:pointer;border:0}
 .turn.r{background:var(--red)} .turn.g{background:var(--green)}
 .status{min-height:1.6em;font-weight:600;margin:-6px 0 10px;color:var(--muted)}
@@ -169,6 +188,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 <div class="phone" id="phone">
   <h2 id="pTeam">الفريق الأحمر</h2>
+  <div class="pnear" id="pNear"></div>
   <div class="pq" id="pQ">انتظروا السؤال…</div>
   <button class="pbtn" id="pBtn" disabled>اضغط!</button>
   <div class="pstat" id="pStat" aria-live="assertive"></div>
@@ -189,6 +209,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   </header>
 
   <div id="banner" class="banner" role="status"></div>
+  <div id="nearMsg" class="nearmsg" role="status" aria-live="polite"></div>
 
   <div class="layout">
     <div class="board"><svg id="svg" role="grid" aria-label="لوحة الحروف"></svg></div>
@@ -1061,6 +1082,7 @@ function build(){
       g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCell(r,c);}});
     }}
   over=false;const b=document.getElementById('banner');b.className='banner';b.textContent='';
+  if(typeof clearNear==='function'){nearState={r:false,g:false};clearNear();}
 }
 
 function cellEl(r,c){return svg.querySelector(`.hex[data-r="${r}"][data-c="${c}"]`);}
@@ -1100,6 +1122,7 @@ const SFX={
   wrong(){tone(160,0,.45,'sawtooth',.2,110);tone(120,0,.45,'square',.08);},
   swap(){tone(300,0,.18,'sine',.15,700);tone(700,.18,.18,'sine',.15,300);},
   buzz(){tone(880,0,.08,'square',.16);tone(660,.08,.22,'square',.16);},
+  near(){[660,880,1100].forEach((f,i)=>{tone(f,i*.12,.12,'square',.12);tone(f,.5+i*.12,.12,'square',.12);});},
   timeout(){tone(660,0,.25,'triangle',.18);tone(440,.25,.25,'triangle',.18);tone(262,.5,.5,'triangle',.2);},
   win(){[523,659,784,659,784,1047].forEach((f,i)=>tone(f,i*.13,.3,'triangle',.2));tone(1047,.8,.8,'triangle',.18);tone(784,.8,.8,'sine',.12);}
 };
@@ -1180,7 +1203,8 @@ function setOwner(team){
   const el=cellEl(r,c);el.classList.remove('red','green','win');
   if(team==='r')el.classList.add('red');if(team==='g')el.classList.add('green');
   closeModal();
-  if(team){const p=findPath(team);if(p)win(team,p);else SFX.right();}
+  if(team){const p=findPath(team);if(p){clearNear();win(team,p);return;}SFX.right();}
+  checkNear();
 }
 function win(team,path){
   over=true;score[team]++;SFX.win();
@@ -1211,6 +1235,29 @@ document.getElementById('newRound').onclick=build;
 document.getElementById('resetScore').onclick=()=>{score={r:0,g:0};document.getElementById('sr').textContent=0;document.getElementById('sg').textContent=0;};
 build();
 
+// ---------- one-answer-away (match point) ----------
+var nearState={r:false,g:false};
+function clearNear(){svg.querySelectorAll('.hex').forEach(e=>e.classList.remove('near-r','near-g','crit-r','crit-g'));
+  const m=document.getElementById('nearMsg');m.className='nearmsg';m.innerHTML='';}
+function checkNear(){
+  clearNear();if(over)return;
+  const now={r:false,g:false},msg=[];
+  ['r','g'].forEach(t=>{
+    const crit=[];let path=null;
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(owner[r][c])continue;
+      owner[r][c]=t;const p=findPath(t);owner[r][c]=null;
+      if(p){crit.push([r,c]);if(!path)path=p;}}
+    if(!crit.length)return;
+    now[t]=true;
+    path.forEach(([r,c])=>{if(owner[r][c]===t)cellEl(r,c).classList.add('near-'+t);});
+    crit.forEach(([r,c])=>cellEl(r,c).classList.add('crit-'+t));
+    const letters=crit.map(([r,c])=>grid[r][c]).join('، ');
+    msg.push(`<span class="${t}">${TN[t]} على بعد إجابة واحدة! (${letters})</span>`);
+  });
+  const m=document.getElementById('nearMsg');m.innerHTML=msg.join('');m.classList.toggle('show',msg.length>0);
+  if((now.r&&!nearState.r)||(now.g&&!nearState.g))setTimeout(()=>SFX.near(),700);
+  nearState=now;if(typeof sync==='function')sync();
+}
 // ---------- phones (Supabase Realtime) ----------
 const SB_URL='https://xafozswqbmydqfgurvla.supabase.co';
 const SB_KEY='sb_publishable_0J6utd1edGTRV75-QHVEFw_FJw_c_Sn';
@@ -1279,10 +1326,11 @@ function currentQid(){return current&&cellQ[current.r]?cellQ[current.r][current.
 function sync(){
   if(role!=='host')return;
   const open=ov.classList.contains('show');
-  send('state',{epoch,phase:open?phase:'idle',turn,locked,qid:open?currentQid():null,q:open&&current?$('qtext').innerHTML:'',remain,cell:open&&current?grid[current.r][current.c]:null});
+  send('state',{epoch,phase:open?phase:'idle',turn,locked,qid:open?currentQid():null,q:open&&current?$('qtext').innerHTML:'',remain,near:nearState,cell:open&&current?grid[current.r][current.c]:null});
 }
 function renderPhone(){
   if(role!=='r'&&role!=='g')return;
+  {const n=lastState&&lastState.near,o=role==='r'?'g':'r',e=$('pNear');e.textContent=n&&n[role]?'🔥 فريقكم على بعد إجابة واحدة!':(n&&n[o]?'⚠️ '+TN[o]+' على بعد إجابة واحدة!':'');}
   const st=lastState,btn=$('pBtn'),stat=$('pStat'),q=$('pQ');
   clearInterval(pClock);$('pTimer').textContent='';btn.classList.remove('lit');
   if(!sb){btn.disabled=true;q.textContent='';stat.textContent='تعذّر تحميل أداة الاتصال. تأكد من الإنترنت ثم حدّث الصفحة.';return;}
