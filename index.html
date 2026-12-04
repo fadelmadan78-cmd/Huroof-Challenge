@@ -6,14 +6,14 @@
 <title>مسابقة الحروف</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
   --bg:#eef1f6; --ink:#1a2238; --muted:#5a6479;
-  --tile:#fdfbf5; --tile-stroke:#c9cfdb; --tile-ink:#1a2238;
+  --tile:#fdfbf5; --tile-num:#fbe3a6; --num-ink:#7a4b00; --tile-stroke:#c9cfdb; --tile-ink:#1a2238;
   --red:#d62839; --red-soft:#f6d3d7;
   --green:#23964a; --green-soft:#d1eedb;
   --gold:#e0a526; --panel:#ffffff; --line:#d8dde7;
@@ -21,13 +21,13 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#141b2e; --ink:#eef1f6; --muted:#9aa4bb;
-    --tile:#232d48; --tile-stroke:#3a4665; --tile-ink:#f4ecd8;
+    --tile:#232d48; --tile-num:#4a3a14; --num-ink:#ffd775; --tile-stroke:#3a4665; --tile-ink:#f4ecd8;
     --red-soft:#4a1d26; --green-soft:#173b27; --panel:#1c2540; --line:#2f3a58;
   }
 }
 :root[data-theme="dark"]{
   --bg:#141b2e; --ink:#eef1f6; --muted:#9aa4bb;
-  --tile:#232d48; --tile-stroke:#3a4665; --tile-ink:#f4ecd8;
+  --tile:#232d48; --tile-num:#4a3a14; --num-ink:#ffd775; --tile-stroke:#3a4665; --tile-ink:#f4ecd8;
   --red-soft:#4a1d26; --green-soft:#173b27; --panel:#1c2540; --line:#2f3a58;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -52,7 +52,10 @@ svg{display:block;width:100%;height:auto;max-width:720px;margin:0 auto}
 .hex:focus-visible polygon{stroke:var(--gold);stroke-width:5}
 .hex polygon{fill:var(--tile);stroke:var(--tile-stroke);stroke-width:2.5}
 .hex:hover polygon{stroke:var(--gold);stroke-width:4}
-.hex text{font-family:"Reem Kufi",Tahoma,sans-serif;font-weight:700;fill:var(--tile-ink);font-size:44px;pointer-events:none}
+.hex text{font-family:"Cairo",Tahoma,"Segoe UI",sans-serif;font-weight:800;fill:var(--tile-ink);font-size:50px;pointer-events:none}
+.hex.num polygon{fill:var(--tile-num)}
+.hex.num text{font-weight:900;fill:var(--num-ink)}
+.hex.num.red text,.hex.num.green text{fill:#fff}
 .hex.red polygon{fill:var(--red);stroke:var(--red)}
 .hex.green polygon{fill:var(--green);stroke:var(--green)}
 .hex.red text,.hex.green text{fill:#fff}
@@ -78,7 +81,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .card-top{display:flex;align-items:center;gap:16px;margin-bottom:10px}
 .big{flex:none;width:92px;height:104px;display:grid;place-items:center;
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
-  background:var(--gold);color:#1a2238;font-family:"Reem Kufi",sans-serif;font-size:3.2rem;font-weight:700}
+  background:var(--gold);color:#1a2238;font-family:"Cairo",sans-serif;font-weight:900;font-size:3.2rem;font-weight:700}
 .lesson{font-size:.9rem;color:var(--muted)}
 .q{font-size:clamp(1.15rem,2.4vw,1.45rem);font-weight:600;margin:6px 0 14px}
 .m{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em;white-space:nowrap}
@@ -219,6 +222,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
         <li><span class="dot" style="background:var(--red)"></span>الفريق الأحمر يصل بين اليمين واليسار.</li>
         <li><span class="dot" style="background:var(--green)"></span>الفريق الأخضر يصل بين الأعلى والأسفل.</li>
         <li>يُختار حرف فيظهر سؤال تبدأ إجابته بذلك الحرف، للفريقين معاً.</li>
+        <li>الخلايا المرقّمة من 1 إلى 8 أسئلة حرّة بحرف مختلف في كل مرة.</li>
         <li>أسرع فريق يضغط زره يجيب: الأحمر بزر <b>A</b>، والأخضر بزر <b>L</b>، أو بالضغط على الزرين في الشاشة.</li>
         <li>إن أخطأ، يُمنع من الضغط وتنتقل الفرصة للفريق الآخر.</li>
         <li>أول فريق يُكمل مساره يفوز بالجولة.</li>
@@ -1043,7 +1047,7 @@ const Q = {
 ]
 };
 const LETTERS = Object.keys(Q);
-const N = 5, S = 52, W = Math.sqrt(3)*S;
+const N = 6, S = 52, W = Math.sqrt(3)*S;
 const svg = document.getElementById('svg');
 let grid = [], owner = [], cellQ = [], deck = [], current = null, over = false;
 let score = {r:0,g:0};
@@ -1067,15 +1071,16 @@ function build(){
   for(let c=0;c<N;c++){[-1,N].forEach(r=>{const {x,y}=center(r,c);const p=document.createElementNS(ns,'polygon');p.setAttribute('points',hexPts(x,y,S-3));p.setAttribute('class','edge g');svg.appendChild(p);});}
   for(let r=0;r<N;r++){[-1,N].forEach(c=>{const {x,y}=center(r,c);const p=document.createElementNS(ns,'polygon');p.setAttribute('points',hexPts(x,y,S-3));p.setAttribute('class','edge r');svg.appendChild(p);});}
   // left corners: top green, bottom red
-  [[-1,-1,'g'],[N,-1,'r']].forEach(([r,c,t])=>{const {x,y}=center(r,c);const p=document.createElementNS(ns,'polygon');p.setAttribute('points',hexPts(x,y,S-3));p.setAttribute('class','edge '+t);svg.appendChild(p);});
-  const letters = shuffle([...LETTERS]).slice(0,N*N);
+  [[-1,-1,'g'],N%2?[N,-1,'r']:[N,N,'r']].forEach(([r,c,t])=>{const {x,y}=center(r,c);const p=document.createElementNS(ns,'polygon');p.setAttribute('points',hexPts(x,y,S-3));p.setAttribute('class','edge '+t);svg.appendChild(p);});
+  const letters = shuffle([...LETTERS,'1','2','3','4','5','6','7','8']).slice(0,N*N);
+  usedFree=new Set();
   grid=[];owner=[];cellQ=[];
   for(let r=0;r<N;r++){grid.push([]);owner.push([]);cellQ.push([]);
     for(let c=0;c<N;c++){
       const L=letters[r*N+c];grid[r].push(L);owner[r].push(null);cellQ[r].push(null);
       const {x,y}=center(r,c);
-      const g=document.createElementNS(ns,'g');g.setAttribute('class','hex');g.setAttribute('tabindex','0');
-      g.setAttribute('role','button');g.setAttribute('aria-label','حرف '+L);g.dataset.r=r;g.dataset.c=c;
+      const g=document.createElementNS(ns,'g');g.setAttribute('class',isNum(L)?'hex num':'hex');g.setAttribute('tabindex','0');
+      g.setAttribute('role','button');g.setAttribute('aria-label',(isNum(L)?'سؤال رقم ':'حرف ')+L);g.dataset.r=r;g.dataset.c=c;
       const p=document.createElementNS(ns,'polygon');p.setAttribute('points',hexPts(x,y,S-3));
       const t=document.createElementNS(ns,'text');t.setAttribute('x',x);t.setAttribute('y',y+2);
       t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','middle');t.textContent=L;
@@ -1145,6 +1150,15 @@ const ov=document.getElementById('ov');let timerId=null,lastFocus=null;
 let epoch=0,phase='done',turn=null,locked={r:false,g:false},remain=0;
 const TN={r:'الفريق الأحمر',g:'الفريق الأخضر'};
 const $=id=>document.getElementById(id);
+function isNum(L){return /^\d+$/.test(L);}
+var usedFree=new Set();
+function drawFree(prev){
+  const onBoard=new Set(grid.flat());let pool=[];
+  LETTERS.forEach(L=>Q[L].forEach((_,i)=>{const k=L+':'+i;if(!usedFree.has(k)&&k!==prev)pool.push({L,i,k,off:!onBoard.has(L)});}));
+  if(!pool.length){usedFree.clear();return drawFree(prev);}
+  const off=pool.filter(x=>x.off);if(off.length&&Math.random()<.5)pool=off;
+  const x=pool[Math.floor(Math.random()*pool.length)];usedFree.add(x.k);return {L:x.L,i:x.i,k:x.k};
+}
 function draw(L,prev){const n=Q[L].length;let i;do{i=Math.floor(Math.random()*n);}while(n>1&&i===prev);return i;}
 function setStatus(txt){$('status').textContent=txt;}
 function paintBuzz(){
@@ -1155,9 +1169,10 @@ function paintBuzz(){
   sync();
 }
 function showQ(){
-  const {r,c}=current;if(cellQ[r][c]===null)cellQ[r][c]=draw(grid[r][c]);
-  const item=Q[grid[r][c]][cellQ[r][c]];
-  $('bigL').textContent=grid[r][c];$('lesson').textContent=item.l;$('qtext').innerHTML=item.q;
+  const {r,c}=current,L=grid[r][c];let item,label;
+  if(isNum(L)){if(cellQ[r][c]===null)cellQ[r][c]=drawFree();const f=cellQ[r][c];item=Q[f.L][f.i];label=`سؤال حر · ${item.l} · تبدأ الإجابة بحرف «${f.L}»`;}
+  else{if(cellQ[r][c]===null)cellQ[r][c]=draw(L);item=Q[L][cellQ[r][c]];label=item.l;}
+  $('bigL').textContent=L;$('lesson').textContent=label;$('qtext').innerHTML=item.q;
   const a=$('ans');a.innerHTML='الإجابة: '+item.a;a.classList.remove('show');
   epoch++;locked={r:false,g:false};turn=null;phase='wait';setStatus('الفريقان: من يضغط أولاً؟');paintBuzz();
   runClock(+dur.value,onQuestionTimeout);
@@ -1225,7 +1240,7 @@ document.getElementById('buzzG').onclick=()=>buzz('g');
 document.addEventListener('keydown',e=>{if(!ov.classList.contains('show')||e.repeat)return;
   if(e.code==='KeyA'){e.preventDefault();buzz('r');}else if(e.code==='KeyL'){e.preventDefault();buzz('g');}});
 document.getElementById('showAns').onclick=()=>{stopTimer();phase='done';paintBuzz();document.getElementById('ans').classList.add('show');};
-document.getElementById('nextQ').onclick=()=>{cellQ[current.r][current.c]=draw(grid[current.r][current.c],cellQ[current.r][current.c]);SFX.open();showQ();};
+document.getElementById('nextQ').onclick=()=>{const {r,c}=current,L=grid[r][c];cellQ[r][c]=isNum(L)?drawFree(cellQ[r][c]&&cellQ[r][c].k):draw(L,cellQ[r][c]);SFX.open();showQ();};
 document.getElementById('startT').onclick=()=>{if(phase==='answer')runClock(+durT.value,onAnswerTimeout);else{phase='wait';paintBuzz();setStatus('الفريقان: من يضغط أولاً؟');runClock(+dur.value,onQuestionTimeout);}};
 document.getElementById('giveR').onclick=()=>setOwner('r');
 document.getElementById('giveG').onclick=()=>setOwner('g');
@@ -1338,7 +1353,7 @@ function renderPhone(){
   if(!sb){btn.disabled=true;q.textContent='';stat.textContent='تعذّر تحميل أداة الاتصال. تأكد من الإنترنت ثم حدّث الصفحة.';return;}
   if(!ready){btn.disabled=true;q.textContent='جارٍ الاتصال بالغرفة '+roomCode+'…';stat.textContent='';return;}
   if(!st||st.phase==='idle'||st.qid==null){btn.disabled=true;q.textContent='متصل ✓ انتظروا اختيار الحرف…';stat.textContent='';return;}
-  q.innerHTML=`<b>حرف ${st.cell}</b><br>${st.q||''}`;
+  q.innerHTML=`<b>${/^\d+$/.test(st.cell)?'سؤال':'حرف'} ${st.cell}</b><br>${st.q||''}`;
   const other=role==='r'?'g':'r';
   if(st.phase==='wait'){
     const lockedMe=st.locked&&st.locked[role];
