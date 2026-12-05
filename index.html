@@ -92,6 +92,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .buzz.r{background:var(--red)} .buzz.g{background:var(--green)}
 .buzz small{display:block;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:.8rem;opacity:.85;font-weight:400}
 .buzz.lit{outline:5px solid var(--gold);outline-offset:3px}
+.buzz.lit:disabled{opacity:1}
 .buzz.out{opacity:.25}
 .judge{display:none} .judge.show{display:flex}
 .picker,.phone{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--bg)}
@@ -145,6 +146,16 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .chip{font-size:.82rem;padding:5px 10px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--muted);font-weight:600}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .catTag{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--bg);font-weight:600;color:var(--ink)}
+.who{display:none;align-items:center;justify-content:center;gap:12px;margin:0 0 12px;padding:14px 16px;border-radius:16px;color:#fff;font-family:"Cairo",sans-serif;font-weight:900;font-size:clamp(1.4rem,3.4vw,2.1rem);animation:whoPulse 1s ease-in-out infinite}
+.who.show{display:flex}
+.who.r{background:var(--red)} .who.g{background:var(--green)}
+.who .dot2{width:.9em;height:.9em;border-radius:50%;background:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.35)}
+@keyframes whoPulse{50%{filter:brightness(1.15);transform:scale(1.02)}}
+.card.ans-r{box-shadow:0 0 0 8px var(--red),0 0 60px 10px rgba(214,40,57,.55)}
+.card.ans-g{box-shadow:0 0 0 8px var(--green),0 0 60px 10px rgba(35,150,74,.55)}
+.overlay.ans-r{background:rgba(120,10,25,.72)} .overlay.ans-g{background:rgba(8,70,35,.72)}
+.timer.grace{font-size:1rem;color:var(--muted);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.who{animation:none}}
 .turn{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:4px 12px;border-radius:999px;color:#fff;font-weight:600;font-size:.95rem;cursor:pointer;border:0}
 .turn.r{background:var(--red)} .turn.g{background:var(--green)}
 .status{min-height:1.6em;font-weight:600;margin:-6px 0 10px;color:var(--muted)}
@@ -249,8 +260,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <div class="set">
         <label for="dur"><span>وقت السؤال (قبل الضغط)</span><b id="durV">30 ثانية</b></label>
         <input type="range" id="dur" min="20" max="45" step="5" value="30">
-        <label for="durT" style="margin-top:8px"><span>مهلة الإجابة بعد الضغط</span><b id="durTV">5 ثوانٍ</b></label>
-        <input type="range" id="durT" min="3" max="15" step="1" value="5">
+        <label for="durT" style="margin-top:8px"><span>مهلة الفريق الضاغط</span><b id="durTV">8 ثوانٍ</b></label>
+        <input type="range" id="durT" min="3" max="15" step="1" value="8">
+        <label for="durX" style="margin-top:8px"><span>مهلة الخصم بعد التحويل</span><b id="durXV">6 ثوانٍ</b></label>
+        <input type="range" id="durX" min="3" max="15" step="1" value="6">
         <button class="btn ghost" id="mute" style="width:100%;margin-top:10px">🔊 الصوت يعمل</button>
       </div>
     </aside>
@@ -266,6 +279,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       </div>
       <div class="timer" id="timer" aria-live="off"></div>
     </div>
+    <div class="who" id="who" aria-live="assertive"></div>
     <div class="q" id="qtext"></div>
     <div class="row">
       <button class="btn buzz r" id="buzzR">الأحمر<small>زر A</small></button>
@@ -1281,12 +1295,12 @@ const SFX={
 };
 
 // ---------- settings ----------
-const dur=document.getElementById('dur'),durT=document.getElementById('durT');
-function loadSet(){try{const v=JSON.parse(localStorage.getItem('huroof-gk-set')||'{}');if(v.d)dur.value=v.d;if(v.t)durT.value=v.t;if(v.m)muted=true;}catch(e){}}
-function saveSet(){try{localStorage.setItem('huroof-gk-set',JSON.stringify({d:dur.value,t:durT.value,m:muted}));}catch(e){}}
-function paintSet(){document.getElementById('durV').textContent=dur.value+' ثانية';document.getElementById('durTV').textContent=durT.value+(+durT.value<=10?' ثوانٍ':' ثانية');
+const dur=document.getElementById('dur'),durT=document.getElementById('durT'),durX=document.getElementById('durX');
+function loadSet(){try{const v=JSON.parse(localStorage.getItem('huroof-gk-set4')||'{}');if(v.d)dur.value=v.d;if(v.t)durT.value=v.t;if(v.x)durX.value=v.x;if(v.m)muted=true;}catch(e){}}
+function saveSet(){try{localStorage.setItem('huroof-gk-set4',JSON.stringify({d:dur.value,t:durT.value,x:durX.value,m:muted}));}catch(e){}}
+function paintSet(){document.getElementById('durV').textContent=dur.value+' ثانية';document.getElementById('durTV').textContent=durT.value+(+durT.value<=10?' ثوانٍ':' ثانية');document.getElementById('durXV').textContent=durX.value+(+durX.value<=10?' ثوانٍ':' ثانية');
   document.getElementById('mute').textContent=muted?'🔇 الصوت متوقف':'🔊 الصوت يعمل';}
-dur.oninput=durT.oninput=()=>{paintSet();saveSet();};
+dur.oninput=durT.oninput=durX.oninput=()=>{paintSet();saveSet();};
 document.getElementById('mute').onclick=()=>{muted=!muted;paintSet();saveSet();if(!muted)SFX.tick();};
 loadSet();paintSet();
 
@@ -1324,6 +1338,10 @@ function paintBuzz(){
     b.classList.toggle('lit',turn===t&&phase==='answer');b.classList.toggle('out',locked[t]||(phase==='answer'&&turn!==t));
     b.disabled=phase!=='wait'||locked[t];});
   $('judge').classList.toggle('show',phase==='answer');
+  const w=$('who'),ans=phase==='answer'&&turn;
+  w.className='who'+(ans?' show '+turn:'');w.innerHTML=ans?`<span class="dot2"></span>${TN[turn]} يجيب الآن`:'';
+  ['ans-r','ans-g'].forEach(k=>{$('card').classList.remove(k);ov.classList.remove(k);});
+  if(ans){$('card').classList.add('ans-'+turn);ov.classList.add('ans-'+turn);}
   sync();
 }
 function showQ(){
@@ -1333,15 +1351,23 @@ function showQ(){
   $('bigL').textContent=L;$('lesson').textContent=label;$('qtext').innerHTML=item.q;
   const a=$('ans');a.innerHTML='الإجابة: '+item.a;a.classList.remove('show');
   epoch++;locked={r:false,g:false};turn=null;phase='wait';setStatus('الفريقان: من يضغط أولاً؟');paintBuzz();
-  runClock(+dur.value,onQuestionTimeout);
+  startGrace();
 }
 function openCell(r,c){
   if(over)return;
   current={r,c};lastFocus=document.activeElement;SFX.open();showQ();
   ov.classList.add('show');$('buzzR').focus();
 }
-function closeModal(){ov.classList.remove('show');stopTimer();phase='done';sync();if(lastFocus)lastFocus.focus();}
-function stopTimer(){clearInterval(timerId);timerId=null;const t=$('timer');t.textContent='';t.classList.remove('low');}
+function closeModal(){ov.classList.remove('show','ans-r','ans-g');$('card').classList.remove('ans-r','ans-g');stopTimer();phase='done';sync();if(lastFocus)lastFocus.focus();}
+const GRACE=5;let graceId=null,graceLeft=0;
+function stopTimer(){clearInterval(timerId);timerId=null;clearInterval(graceId);graceId=null;graceLeft=0;const t=$('timer');t.textContent='';t.classList.remove('low','grace');}
+function startGrace(){
+  stopTimer();graceLeft=GRACE;remain=0;const t=$('timer');t.classList.add('grace');t.textContent='يبدأ الوقت بعد '+graceLeft;sync();
+  graceId=setInterval(()=>{graceLeft--;
+    if(graceLeft<=0){clearInterval(graceId);graceId=null;t.classList.remove('grace');if(phase==='wait')runClock(+dur.value,onQuestionTimeout);}
+    else{t.textContent='يبدأ الوقت بعد '+graceLeft;sync();}
+  },1000);
+}
 function runClock(sec,onEnd){
   stopTimer();remain=sec;const t=$('timer');t.textContent=remain;sync();
   timerId=setInterval(()=>{remain--;t.textContent=remain;t.classList.toggle('low',remain<=5);
@@ -1349,12 +1375,12 @@ function runClock(sec,onEnd){
     if(remain<=0){clearInterval(timerId);timerId=null;t.textContent='انتهى';onEnd();}
   },1000);
 }
-let qRemain=0;
+let qRemain=0,transferred=false;
 function onQuestionTimeout(){SFX.timeout();phase='done';paintBuzz();setStatus('انتهى الوقت ولم يُجب أحد. اعرض الإجابة أو اختر «سؤال آخر».');}
 function onAnswerTimeout(){SFX.timeout();setStatus('انتهت مهلة '+TN[turn]+'.');onWrong(true);}
 function buzz(team){
   if(phase!=='wait'||locked[team]||!ov.classList.contains('show'))return;
-  qRemain=remain;turn=team;phase='answer';SFX.buzz();
+  qRemain=remain;turn=team;phase='answer';transferred=false;SFX.buzz();
   setStatus(TN[team]+' ضغط أولاً! أجب الآن.');paintBuzz();
   runClock(+durT.value,onAnswerTimeout);
 }
@@ -1370,7 +1396,7 @@ function onWrong(fromTimeout){
   // other team gets the chance directly
   setTimeout(()=>{SFX.swap();turn=other;phase='answer';paintBuzz();
     setStatus('أخطأ '+TN[other==='r'?'g':'r']+'. الفرصة الآن لـ'+TN[other]+'.');
-    runClock(+durT.value,onAnswerTimeout);},fromTimeout?700:450);
+    transferred=true;runClock(+durX.value,onAnswerTimeout);},fromTimeout?700:450);
   phase='answer';paintBuzz();
 }
 function setOwner(team){
@@ -1399,7 +1425,7 @@ document.addEventListener('keydown',e=>{if(!ov.classList.contains('show')||e.rep
   if(e.code==='KeyA'){e.preventDefault();buzz('r');}else if(e.code==='KeyL'){e.preventDefault();buzz('g');}});
 document.getElementById('showAns').onclick=()=>{stopTimer();phase='done';paintBuzz();document.getElementById('ans').classList.add('show');};
 document.getElementById('nextQ').onclick=()=>{const {r,c}=current,L=grid[r][c];cellQ[r][c]=isNum(L)?drawFree(cellQ[r][c]&&cellQ[r][c].k):draw(L,cellQ[r][c]);SFX.open();showQ();};
-document.getElementById('startT').onclick=()=>{if(phase==='answer')runClock(+durT.value,onAnswerTimeout);else{phase='wait';paintBuzz();setStatus('الفريقان: من يضغط أولاً؟');runClock(+dur.value,onQuestionTimeout);}};
+document.getElementById('startT').onclick=()=>{if(phase==='answer')runClock(transferred?+durX.value:+durT.value,onAnswerTimeout);else{phase='wait';paintBuzz();setStatus('الفريقان: من يضغط أولاً؟');startGrace();}};
 document.getElementById('giveR').onclick=()=>setOwner('r');
 document.getElementById('giveG').onclick=()=>setOwner('g');
 document.getElementById('clearC').onclick=()=>setOwner(null);
@@ -1501,7 +1527,7 @@ function currentQid(){return current&&cellQ[current.r]?cellQ[current.r][current.
 function sync(){
   if(role!=='host')return;
   const open=ov.classList.contains('show');
-  send('state',{epoch,phase:open?phase:'idle',turn,locked,qid:open?currentQid():null,q:open&&current?$('qtext').innerHTML:'',remain,near:nearState,cell:open&&current?grid[current.r][current.c]:null});
+  send('state',{epoch,phase:open?phase:'idle',turn,locked,qid:open?currentQid():null,q:open&&current?$('qtext').innerHTML:'',remain,grace:graceLeft,near:nearState,cell:open&&current?grid[current.r][current.c]:null});
 }
 function renderPhone(){
   if(role!=='r'&&role!=='g')return;
@@ -1522,7 +1548,8 @@ function renderPhone(){
     if(st.turn===role){btn.classList.add('lit');stat.textContent='فريقكم أسرع! أجيبوا الآن';}
     else stat.textContent='الإجابة الآن لـ'+TN[other];
   }else{btn.disabled=true;stat.textContent='انتهى السؤال';}
-  if((st.phase==='wait'||st.phase==='answer')&&st.remain>0){
+  if(st.phase==='wait'&&st.grace>0){$('pTimer').textContent='⏳ '+st.grace;}
+  else if((st.phase==='wait'||st.phase==='answer')&&st.remain>0){
     let r=st.remain;$('pTimer').textContent=r;
     pClock=setInterval(()=>{r--;$('pTimer').textContent=r>0?r:'';if(r<=0)clearInterval(pClock);},1000);
   }
