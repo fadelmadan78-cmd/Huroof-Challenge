@@ -12,7 +12,7 @@ button{background:#16345f;color:#fff;border:0;cursor:pointer;font-weight:700}
 article{background:#fff;border-radius:14px;padding:12px;box-shadow:0 3px 14px #16345f1a}
 article img{width:100%;height:180px;object-fit:contain;background:#eef1f7;border-radius:8px}
 article h2{font-size:1rem;margin:8px 0 2px}article p{margin:0 0 8px;color:#5a6785}
-article input{width:90px}article a{margin-inline-start:12px}#msg{text-align:center;font-weight:700;color:#b00020}
+article input{width:90px}.del{display:block;width:100%;margin-top:10px;background:#fff;color:#b00020;border:1px solid #b00020}article a{margin-inline-start:12px}#msg{text-align:center;font-weight:700;color:#b00020}
 </style></head><body>
 <header><h1>لوحة تحكيم مسابقة «وطن يرسم بالأشكال»</h1></header>
 <main>
@@ -43,7 +43,12 @@ const i=el("input");i.type="number";i.min=0;i.max=100;i.value=r.score??"";i.plac
 i.onchange=async()=>{const v=i.value===""?null:Number(i.value);if(v!==null&&(!Number.isInteger(v)||v<0||v>100)){st.textContent=" الدرجة من 0 إلى 100";return}
 try{const done=await api("/rest/v1/watan_entries?id=eq."+r.id,{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({score:v})});if(!done.length)throw 0;r.score=v;st.textContent=" ✓ حُفظت"}catch{st.textContent=" لم تُحفظ"}};
 const d=el("a","تنزيل");d.href=r.url+"&download="+encodeURIComponent(r.student_name+r.image_path.slice(-4));
-c.append(big,el("h2",r.student_name),el("p","الصف: "+r.grade),i,st);if(r.url)c.append(d);return c}))}
+const x=el("button","حذف المشاركة");x.className="del";x.onclick=()=>remove(r,x,st);
+c.append(big,el("h2",r.student_name),el("p","الصف: "+r.grade),i,st);if(r.url)c.append(d);c.append(x);return c}))}
+async function remove(r,btn,st){if(!confirm("حذف مشاركة «"+r.student_name+"» ("+r.grade+") وصورتها نهائيًا؟ لا يمكن التراجع."))return;btn.disabled=true;
+try{const gone=await api("/storage/v1/object/watan-designs",{method:"DELETE",body:JSON.stringify({prefixes:[r.image_path]})});if(!gone.length&&r.url)throw 0;
+const done=await api("/rest/v1/watan_entries?id=eq."+r.id,{method:"DELETE",headers:{Prefer:"return=representation"}});if(!done.length)throw 0;
+rows=rows.filter(z=>z.id!==r.id);draw()}catch{btn.disabled=false;st.textContent=" تعذّر الحذف"}}
 $("cls").onchange=$("ord").onchange=draw;$("refresh").onclick=()=>load().catch(()=>$("msg").textContent="تعذّر التحديث");
 $("csv").onclick=()=>{const q=v=>{let s=String(v??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 const data=[["اسم الطالب","الصف","الدرجة","وقت الإرسال"],...shown().map(r=>[r.student_name,r.grade,r.score,new Date(r.created_at).toLocaleString("en-GB",{timeZone:"Asia/Bahrain"})])];
