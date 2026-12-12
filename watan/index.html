@@ -16,11 +16,9 @@ button:disabled{opacity:.6}#msg{color:#b00020;font-weight:700;text-align:center}
 <header><h1>وطن يرسم بالأشكال</h1><p>مدرسة سار الابتدائية للبنين</p></header>
 <main>
 <form id="f">
+<label for="g">الصف</label><input id="g" required maxlength="20" placeholder="مثال: 4/2">
 <label for="n">اسم الطالب الثلاثي أو الرباعي</label><input id="n" required minlength="5" maxlength="80">
-<label for="g">الصف</label><select id="g" required><option value="">اختر الصف</option><option>الأول</option><option>الثاني</option><option>الثالث</option><option>الرابع</option><option>الخامس</option><option>السادس</option></select>
-<label for="s">الشعبة</label><input id="s" required maxlength="10">
-<label for="l">اسم المَعْلَم البحريني في تصميمك</label><input id="l" required minlength="2" maxlength="80">
-<label for="p">صورة التصميم (JPG أو PNG، حتى 10 ميجابايت)</label><input id="p" type="file" accept="image/jpeg,image/png" required>
+<label for="p">ملف التصميم (صورة JPG أو PNG، حتى 10 ميجابايت)</label><input id="p" type="file" accept="image/jpeg,image/png" required>
 <img id="preview" alt="معاينة التصميم">
 <button id="b">إرسال المشاركة</button>
 <p id="msg" role="alert"></p>
@@ -37,7 +35,7 @@ $("b").disabled=true;$("b").textContent="جارٍ الإرسال...";
 try{const path=Date.now()+"-"+Math.random().toString(36).slice(2,10)+(f.type==="image/png"?".png":".jpg");
 let r=await fetch(URL_+"/storage/v1/object/watan-designs/"+path,{method:"POST",headers:{...auth,"Content-Type":f.type},body:f});if(!r.ok)throw 0;
 r=await fetch(URL_+"/rest/v1/watan_entries",{method:"POST",headers:{...auth,"Content-Type":"application/json",Prefer:"return=minimal"},
-body:JSON.stringify({student_name:$("n").value.trim(),grade:$("g").value,section:$("s").value.trim(),landmark:$("l").value.trim(),image_path:path})});if(!r.ok)throw 0;
+body:JSON.stringify({student_name:$("n").value.trim(),grade:$("g").value.trim(),image_path:path})});if(!r.ok)throw 0;
 $("f").style.display="none";$("done").style.display="block"}
 catch{m.textContent="تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى";$("b").disabled=false;$("b").textContent="إرسال المشاركة"}};
 </script></body></html>
