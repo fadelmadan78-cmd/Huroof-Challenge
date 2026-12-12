@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وطن يرسم بالأشكال - رفع المشاركة</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#14233f}
+header{background:#16345f;color:#fff;text-align:center;padding:22px 14px;border-bottom:6px solid #c8102e}
+h1{margin:0 0 6px;font-size:1.6rem}header p{margin:0;opacity:.9}
+main{max-width:480px;margin:18px auto;padding:0 14px}
+form,#done{background:#fff;border-radius:16px;padding:18px;box-shadow:0 4px 18px #16345f1a}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input,select{width:100%;font:inherit;padding:12px;border:1px solid #c5cde0;border-radius:10px;background:#fff}
+#preview{display:none;max-width:100%;margin-top:10px;border-radius:10px}
+button{width:100%;margin-top:20px;padding:14px;font:inherit;font-weight:700;border:0;border-radius:12px;background:#c8102e;color:#fff;cursor:pointer}
+button:disabled{opacity:.6}#msg{color:#b00020;font-weight:700;text-align:center}#done{display:none;text-align:center}
+</style></head><body>
+<header><h1>وطن يرسم بالأشكال</h1><p>مدرسة سار الابتدائية للبنين</p></header>
+<main>
+<form id="f">
+<label for="n">اسم الطالب الثلاثي أو الرباعي</label><input id="n" required minlength="5" maxlength="80">
+<label for="g">الصف</label><select id="g" required><option value="">اختر الصف</option><option>الأول</option><option>الثاني</option><option>الثالث</option><option>الرابع</option><option>الخامس</option><option>السادس</option></select>
+<label for="s">الشعبة</label><input id="s" required maxlength="10">
+<label for="l">اسم المَعْلَم البحريني في تصميمك</label><input id="l" required minlength="2" maxlength="80">
+<label for="p">صورة التصميم (JPG أو PNG، حتى 10 ميجابايت)</label><input id="p" type="file" accept="image/jpeg,image/png" required>
+<img id="preview" alt="معاينة التصميم">
+<button id="b">إرسال المشاركة</button>
+<p id="msg" role="alert"></p>
+</form>
+<div id="done"><h2>تم استلام مشاركتك ✅</h2><p>شكرًا لك، وبالتوفيق!</p></div>
+</main>
+<script>
+const URL_="https://xafozswqbmydqfgurvla.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhZm96c3dxYm15ZHFmZ3VydmxhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwNDI3MzUsImV4cCI6MjEwNzYxODczNX0.scv7CZGIpa5tRS9bqzU0ANi2MiHMCQWYwjc-quwlatw";
+const $=id=>document.getElementById(id),auth={apikey:KEY,Authorization:"Bearer "+KEY};
+$("p").onchange=()=>{const f=$("p").files[0],i=$("preview");i.style.display=f?"block":"none";if(f)i.src=URL.createObjectURL(f)};
+$("f").onsubmit=async e=>{e.preventDefault();const f=$("p").files[0],m=$("msg");m.textContent="";
+if(!["image/jpeg","image/png"].includes(f.type)||f.size>10485760){m.textContent="الصورة يجب أن تكون JPG أو PNG ولا تتجاوز 10 ميجابايت";return}
+$("b").disabled=true;$("b").textContent="جارٍ الإرسال...";
+try{const path=Date.now()+"-"+Math.random().toString(36).slice(2,10)+(f.type==="image/png"?".png":".jpg");
+let r=await fetch(URL_+"/storage/v1/object/watan-designs/"+path,{method:"POST",headers:{...auth,"Content-Type":f.type},body:f});if(!r.ok)throw 0;
+r=await fetch(URL_+"/rest/v1/watan_entries",{method:"POST",headers:{...auth,"Content-Type":"application/json",Prefer:"return=minimal"},
+body:JSON.stringify({student_name:$("n").value.trim(),grade:$("g").value,section:$("s").value.trim(),landmark:$("l").value.trim(),image_path:path})});if(!r.ok)throw 0;
+$("f").style.display="none";$("done").style.display="block"}
+catch{m.textContent="تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى";$("b").disabled=false;$("b").textContent="إرسال المشاركة"}};
+</script></body></html>
