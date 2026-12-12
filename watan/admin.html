@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>لوحة تحكيم - وطن يرسم بالأشكال</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f4f6fb;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#14233f}
+header{background:#16345f;color:#fff;text-align:center;padding:18px;border-bottom:6px solid #c8102e}h1{margin:0;font-size:1.3rem}
+main{max-width:1000px;margin:16px auto;padding:0 12px}input,select,button{font:inherit;padding:10px;border-radius:10px;border:1px solid #c5cde0;background:#fff}
+button{background:#16345f;color:#fff;border:0;cursor:pointer;font-weight:700}
+#login{max-width:360px;margin:30px auto;display:grid;gap:10px}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:14px}
+article{background:#fff;border-radius:14px;padding:12px;box-shadow:0 3px 14px #16345f1a}
+article img{width:100%;height:180px;object-fit:contain;background:#eef1f7;border-radius:8px}
+article h2{font-size:1rem;margin:8px 0 2px}article p{margin:0 0 8px;color:#5a6785}
+article input{width:90px}article a{margin-inline-start:12px}#msg{text-align:center;font-weight:700;color:#b00020}
+</style></head><body>
+<header><h1>لوحة تحكيم مسابقة «وطن يرسم بالأشكال»</h1></header>
+<main>
+<form id="login"><input id="em" type="email" placeholder="البريد الإلكتروني" autocomplete="username" required><input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password" required><button>دخول</button></form>
+<section id="panel" hidden>
+<div id="bar"><strong id="count"></strong><select id="cls"></select><select id="ord"><option value="new">الأحدث أولًا</option><option value="score">الأعلى درجة</option></select><button id="refresh">تحديث</button><button id="csv">تنزيل ملف Excel</button></div>
+<div id="grid"></div></section>
+<p id="msg" role="alert"></p>
+</main>
+<script>
+const URL_="https://xafozswqbmydqfgurvla.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhZm96c3dxYm15ZHFmZ3VydmxhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwNDI3MzUsImV4cCI6MjEwNzYxODczNX0.scv7CZGIpa5tRS9bqzU0ANi2MiHMCQWYwjc-quwlatw";
+const $=id=>document.getElementById(id);let token="",rows=[];
+const api=async(path,opt={})=>{const r=await fetch(URL_+path,{...opt,headers:{apikey:KEY,Authorization:"Bearer "+(token||KEY),"Content-Type":"application/json",...opt.headers}});
+if(r.status===401){$("panel").hidden=true;$("login").hidden=false}if(!r.ok)throw new Error(r.status);const t=await r.text();return t?JSON.parse(t):null};
+const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+$("login").onsubmit=async e=>{e.preventDefault();$("msg").textContent="";
+try{token="";token=(await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:$("em").value,password:$("pw").value})})).access_token}
+catch{$("msg").textContent="البريد أو كلمة المرور غير صحيحة";return}
+try{if(!(await api("/rest/v1/watan_judges?select=user_id")).length){$("msg").textContent="هذا الحساب غير مخوّل للتحكيم";return}
+$("pw").value="";$("login").hidden=true;$("panel").hidden=false;await load()}catch{$("msg").textContent="تعذّر تحميل المشاركات"}};
+async function load(){rows=await api("/rest/v1/watan_entries?select=id,created_at,student_name,grade,image_path,score&order=created_at.desc");
+await Promise.all(rows.map(async r=>{try{const s=await api("/storage/v1/object/sign/watan-designs/"+encodeURIComponent(r.image_path),{method:"POST",body:'{"expiresIn":3600}'});r.url=URL_+"/storage/v1"+s.signedURL}catch{r.url=""}}));
+const keep=$("cls").value;$("cls").replaceChildren(new Option("كل الصفوف",""),...[...new Set(rows.map(r=>r.grade))].sort().map(g=>new Option(g,g)));$("cls").value=keep;if($("cls").selectedIndex<0)$("cls").value="";draw()}
+function shown(){const l=rows.filter(r=>!$("cls").value||r.grade===$("cls").value);if($("ord").value==="score")l.sort((a,b)=>(b.score??-1)-(a.score??-1));else l.sort((a,b)=>b.created_at.localeCompare(a.created_at));return l}
+function draw(){const l=shown();$("count").textContent="المشاركات: "+l.length+" من "+rows.length;
+$("grid").replaceChildren(...l.map(r=>{const c=el("article"),big=el("a"),img=el("img");img.src=r.url;img.alt=r.url?"تصميم "+r.student_name:"الصورة غير موجودة";big.href=r.url;big.target="_blank";big.append(img);
+const i=el("input");i.type="number";i.min=0;i.max=100;i.value=r.score??"";i.placeholder="من 100";const st=el("span");
+i.onchange=async()=>{const v=i.value===""?null:Number(i.value);if(v!==null&&(!Number.isInteger(v)||v<0||v>100)){st.textContent=" الدرجة من 0 إلى 100";return}
+try{const done=await api("/rest/v1/watan_entries?id=eq."+r.id,{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({score:v})});if(!done.length)throw 0;r.score=v;st.textContent=" ✓ حُفظت"}catch{st.textContent=" لم تُحفظ"}};
+const d=el("a","تنزيل");d.href=r.url+"&download="+encodeURIComponent(r.student_name+r.image_path.slice(-4));
+c.append(big,el("h2",r.student_name),el("p","الصف: "+r.grade),i,st);if(r.url)c.append(d);return c}))}
+$("cls").onchange=$("ord").onchange=draw;$("refresh").onclick=()=>load().catch(()=>$("msg").textContent="تعذّر التحديث");
+$("csv").onclick=()=>{const q=v=>{let s=String(v??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+const data=[["اسم الطالب","الصف","الدرجة","وقت الإرسال"],...shown().map(r=>[r.student_name,r.grade,r.score,new Date(r.created_at).toLocaleString("en-GB",{timeZone:"Asia/Bahrain"})])];
+const a=el("a");a.href=URL.createObjectURL(new Blob(["﻿"+data.map(x=>x.map(q).join(",")).join("\r\n")],{type:"text/csv"}));a.download="watan-results.csv";a.click()};
+</script></body></html>
